@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/config/pocketbase_config.dart';
 import '../features/auth/data/auth_repository.dart';
 import '../features/auth/presentation/auth_page.dart';
-import '../features/home/presentation/home_page.dart';
+import '../features/navigation/presentation/main_shell.dart';
 
 class MixMastersApp extends StatefulWidget {
   const MixMastersApp({super.key});
@@ -35,7 +35,7 @@ class _MixMastersAppState extends State<MixMastersApp> {
         useMaterial3: true,
       ),
       home: _isLoggedIn
-          ? HomePage(
+          ? MainShell(
               authRepository: _authRepository,
               onSignedOut: () {
                 setState(() {

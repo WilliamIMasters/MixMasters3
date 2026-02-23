@@ -18,6 +18,12 @@ class AuthRepository {
     return record.getStringValue('email');
   }
 
+  String get currentUserName {
+    final record = _pb.authStore.record;
+    if (record == null) return '';
+    return record.getStringValue('name');
+  }
+
   Future<void> signIn({
     required String email,
     required String password,
