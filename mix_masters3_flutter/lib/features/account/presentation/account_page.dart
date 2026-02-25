@@ -27,10 +27,7 @@ class AccountPage extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             child: Row(
               children: [
-                CircleAvatar(
-                  radius: 28,
-                  child: Text(initials),
-                ),
+                CircleAvatar(radius: 28, child: Text(initials)),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(

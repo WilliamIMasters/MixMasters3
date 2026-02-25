@@ -11,10 +11,7 @@ class LibraryPage extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              'Library',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
+            Text('Library', style: Theme.of(context).textTheme.headlineMedium),
             const SizedBox(height: 12),
             const Text(
               'Cocktail specs, categories, and search will live in this library view.',

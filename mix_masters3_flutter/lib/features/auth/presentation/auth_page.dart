@@ -65,14 +65,14 @@ class _AuthPageState extends State<AuthPage> {
       if (!mounted) return;
       final response = error.response;
       final message = response['message']?.toString() ?? error.toString();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.toString())),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.toString())));
     } finally {
       if (mounted) {
         setState(() {
@@ -151,8 +151,9 @@ class _AuthPageState extends State<AuthPage> {
                           textInputAction: _isSignUpMode
                               ? TextInputAction.next
                               : TextInputAction.done,
-                          decoration:
-                              const InputDecoration(labelText: 'Password'),
+                          decoration: const InputDecoration(
+                            labelText: 'Password',
+                          ),
                           validator: (value) {
                             if (value == null || value.isEmpty) {
                               return 'Enter your password';

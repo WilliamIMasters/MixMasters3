@@ -1,0 +1,12 @@
+name: pocketbase_seeder
+description: Seed PocketBase with initial ingredients and classic cocktails.
+publish_to: none
+
+environment:
+  sdk: ^3.8.1
+
+dependencies:
+  pocketbase: ^0.23.0
+
+dev_dependencies:
+  lints: ^5.1.1

@@ -18,9 +18,9 @@ class Cocktail {
     List<IngredientLine>? ingredientLines,
     List<String>? tags,
     List<String>? photos,
-  })  : ingredientLines = List.unmodifiable(ingredientLines ?? const []),
-        tags = List.unmodifiable(_sanitizeTags(tags ?? const [])),
-        photos = List.unmodifiable(photos ?? const []) {
+  }) : ingredientLines = List.unmodifiable(ingredientLines ?? const []),
+       tags = List.unmodifiable(_sanitizeTags(tags ?? const [])),
+       photos = List.unmodifiable(photos ?? const []) {
     if (name.trim().isEmpty) {
       throw ArgumentError('Cocktail name is required.');
     }
@@ -112,9 +112,10 @@ class Cocktail {
       throw ArgumentError('Cocktail name is required.');
     }
 
-    final ingredientLinesJson = (json['ingredientLines'] as List<dynamic>? ?? [])
-        .whereType<Map<String, dynamic>>()
-        .toList();
+    final ingredientLinesJson =
+        (json['ingredientLines'] as List<dynamic>? ?? [])
+            .whereType<Map<String, dynamic>>()
+            .toList();
 
     final tags = (json['tags'] as List<dynamic>? ?? [])
         .map((tag) => tag.toString())

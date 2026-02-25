@@ -11,10 +11,7 @@ class HomePage extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              'Home',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
+            Text('Home', style: Theme.of(context).textTheme.headlineMedium),
             const SizedBox(height: 12),
             const Text(
               'Quick links and recently used cocktail specs will appear here.',

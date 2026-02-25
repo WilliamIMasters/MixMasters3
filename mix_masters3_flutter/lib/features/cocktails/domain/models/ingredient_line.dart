@@ -9,11 +9,7 @@ class IngredientLine {
   final String unit;
   final String ingredientId;
 
-  IngredientLine copyWith({
-    String? qty,
-    String? unit,
-    String? ingredientId,
-  }) {
+  IngredientLine copyWith({String? qty, String? unit, String? ingredientId}) {
     return IngredientLine(
       qty: qty ?? this.qty,
       unit: unit ?? this.unit,
@@ -22,11 +18,7 @@ class IngredientLine {
   }
 
   Map<String, dynamic> toJson() {
-    return {
-      'qty': qty,
-      'unit': unit,
-      'ingredientId': ingredientId,
-    };
+    return {'qty': qty, 'unit': unit, 'ingredientId': ingredientId};
   }
 
   factory IngredientLine.fromJson(Map<String, dynamic> json) {

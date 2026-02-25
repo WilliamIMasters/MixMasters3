@@ -1,10 +1,8 @@
 import 'package:pocketbase/pocketbase.dart';
 
 class AuthRepository {
-  AuthRepository({
-    required this.baseUrl,
-    required this.authCollection,
-  }) : _pb = PocketBase(baseUrl);
+  AuthRepository({required this.baseUrl, required this.authCollection})
+    : _pb = PocketBase(baseUrl);
 
   final String baseUrl;
   final String authCollection;
@@ -24,10 +22,7 @@ class AuthRepository {
     return record.getStringValue('name');
   }
 
-  Future<void> signIn({
-    required String email,
-    required String password,
-  }) async {
+  Future<void> signIn({required String email, required String password}) async {
     await _pb.collection(authCollection).authWithPassword(email, password);
   }
 
@@ -37,14 +32,16 @@ class AuthRepository {
     required String password,
     required String passwordConfirm,
   }) async {
-    await _pb.collection(authCollection).create(
-      body: {
-        'name': name,
-        'email': email,
-        'password': password,
-        'passwordConfirm': passwordConfirm,
-      },
-    );
+    await _pb
+        .collection(authCollection)
+        .create(
+          body: {
+            'name': name,
+            'email': email,
+            'password': password,
+            'passwordConfirm': passwordConfirm,
+          },
+        );
 
     await signIn(email: email, password: password);
   }

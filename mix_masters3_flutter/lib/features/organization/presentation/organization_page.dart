@@ -22,10 +22,7 @@ class OrganizationPage extends StatelessWidget {
               style: Theme.of(context).textTheme.headlineMedium,
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Under construction',
-              textAlign: TextAlign.center,
-            ),
+            const Text('Under construction', textAlign: TextAlign.center),
           ],
         ),
       ),

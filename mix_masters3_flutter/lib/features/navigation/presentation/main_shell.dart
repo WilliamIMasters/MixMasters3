@@ -35,21 +35,11 @@ class _MainShellState extends State<MainShell> {
       ),
     ];
 
-    final titles = <String>[
-      'Home',
-      'Library',
-      'Organisation',
-      'Account',
-    ];
+    final titles = <String>['Home', 'Library', 'Organisation', 'Account'];
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(titles[_selectedIndex]),
-      ),
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: pages,
-      ),
+      appBar: AppBar(title: Text(titles[_selectedIndex])),
+      body: IndexedStack(index: _selectedIndex, children: pages),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
         onDestinationSelected: (index) {
