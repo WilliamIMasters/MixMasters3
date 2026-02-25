@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../account/presentation/account_page.dart';
 import '../../auth/data/auth_repository.dart';
+import '../../cocktails/presentation/pages/cocktail_editor_page.dart';
 import '../../home/presentation/home_page.dart';
 import '../../library/presentation/library_page.dart';
 import '../../organization/presentation/organization_page.dart';
@@ -22,12 +23,31 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _selectedIndex = 0;
+  int _libraryReloadSignal = 0;
+
+  Future<void> _openAddCocktail() async {
+    final created = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) =>
+            CocktailEditorPage(authRepository: widget.authRepository),
+      ),
+    );
+    if (created == true) {
+      setState(() {
+        _selectedIndex = 1;
+        _libraryReloadSignal += 1;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final pages = <Widget>[
       const HomePage(),
-      LibraryPage(authRepository: widget.authRepository),
+      LibraryPage(
+        authRepository: widget.authRepository,
+        reloadSignal: _libraryReloadSignal,
+      ),
       const OrganizationPage(),
       AccountPage(
         authRepository: widget.authRepository,
@@ -40,6 +60,13 @@ class _MainShellState extends State<MainShell> {
     return Scaffold(
       appBar: AppBar(title: Text(titles[_selectedIndex])),
       body: IndexedStack(index: _selectedIndex, children: pages),
+      floatingActionButton: _selectedIndex == 1
+          ? FloatingActionButton.extended(
+              onPressed: _openAddCocktail,
+              icon: const Icon(Icons.add),
+              label: const Text('Add Cocktail'),
+            )
+          : null,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
         onDestinationSelected: (index) {

@@ -9,6 +9,7 @@ class Cocktail {
     required this.name,
     required this.lastEdited,
     this.id,
+    this.ownerId,
     this.description,
     this.method,
     this.glassware,
@@ -27,6 +28,7 @@ class Cocktail {
   }
 
   final String? id;
+  final String? ownerId;
   final String name;
   final String? description;
   final String? method;
@@ -41,6 +43,7 @@ class Cocktail {
 
   Cocktail copyWith({
     String? id,
+    String? ownerId,
     String? name,
     String? description,
     String? method,
@@ -55,6 +58,7 @@ class Cocktail {
   }) {
     return Cocktail(
       id: id ?? this.id,
+      ownerId: ownerId ?? this.ownerId,
       name: name ?? this.name,
       description: description ?? this.description,
       method: method ?? this.method,
@@ -92,6 +96,7 @@ class Cocktail {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
+      'ownerId': ownerId,
       'name': name,
       'description': description,
       'method': method,
@@ -127,6 +132,7 @@ class Cocktail {
 
     return Cocktail(
       id: json['id']?.toString(),
+      ownerId: json['ownerId']?.toString(),
       name: name,
       description: json['description']?.toString(),
       method: json['method']?.toString(),

@@ -7,9 +7,14 @@ import '../../cocktails/presentation/pages/cocktail_view_page.dart';
 import '../../cocktails/presentation/widgets/cocktail_preview_card.dart';
 
 class LibraryPage extends StatefulWidget {
-  const LibraryPage({super.key, required this.authRepository});
+  const LibraryPage({
+    super.key,
+    required this.authRepository,
+    this.reloadSignal = 0,
+  });
 
   final AuthRepository authRepository;
+  final int reloadSignal;
 
   @override
   State<LibraryPage> createState() => _LibraryPageState();
@@ -38,6 +43,14 @@ class _LibraryPageState extends State<LibraryPage> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(covariant LibraryPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.reloadSignal != widget.reloadSignal) {
+      _loadCocktails();
+    }
   }
 
   void _onSearchChanged() {
@@ -201,15 +214,22 @@ class _LibraryPageState extends State<LibraryPage> {
                                     return CocktailPreviewCard(
                                       cocktail: cocktail,
                                       onTap: () {
-                                        Navigator.of(context).push(
-                                          MaterialPageRoute(
-                                            builder: (_) => CocktailViewPage(
-                                              cocktail: cocktail,
-                                              authRepository:
-                                                  widget.authRepository,
-                                            ),
-                                          ),
-                                        );
+                                        Navigator.of(context)
+                                            .push<bool>(
+                                              MaterialPageRoute(
+                                                builder: (_) =>
+                                                    CocktailViewPage(
+                                                      cocktail: cocktail,
+                                                      authRepository:
+                                                          widget.authRepository,
+                                                    ),
+                                              ),
+                                            )
+                                            .then((_) {
+                                              if (mounted) {
+                                                _loadCocktails();
+                                              }
+                                            });
                                       },
                                     );
                                   },

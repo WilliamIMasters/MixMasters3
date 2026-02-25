@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../auth/data/auth_repository.dart';
+import '../../data/cocktail_pocketbase_repository.dart';
 import '../../../ingredients/data/ingredient_pocketbase_repository.dart';
+import 'cocktail_editor_page.dart';
 import '../../domain/models/cocktail.dart';
 import '../../domain/models/ingredient_line.dart';
 
@@ -20,20 +22,26 @@ class CocktailViewPage extends StatefulWidget {
 }
 
 class _CocktailViewPageState extends State<CocktailViewPage> {
+  late final CocktailPocketBaseRepository _cocktailRepository;
   late final IngredientPocketBaseRepository _ingredientRepository;
-  late final Future<Map<String, String>> _ingredientNamesFuture;
+  late Future<Map<String, String>> _ingredientNamesFuture;
+  late Cocktail _cocktail;
 
   @override
   void initState() {
     super.initState();
+    _cocktailRepository = CocktailPocketBaseRepository(
+      pocketBase: widget.authRepository.client,
+    );
     _ingredientRepository = IngredientPocketBaseRepository(
       pocketBase: widget.authRepository.client,
     );
+    _cocktail = widget.cocktail;
     _ingredientNamesFuture = _loadIngredientNames();
   }
 
   Future<Map<String, String>> _loadIngredientNames() async {
-    final ingredientIds = widget.cocktail.ingredientLines
+    final ingredientIds = _cocktail.ingredientLines
         .map((line) => line.ingredientId.trim())
         .where((id) => id.isNotEmpty)
         .toSet()
@@ -57,11 +65,47 @@ class _CocktailViewPageState extends State<CocktailViewPage> {
 
   @override
   Widget build(BuildContext context) {
-    final cocktail = widget.cocktail;
+    final cocktail = _cocktail;
     final colorScheme = Theme.of(context).colorScheme;
+    final canEdit =
+        cocktail.ownerId != null &&
+        cocktail.ownerId!.isNotEmpty &&
+        cocktail.ownerId == widget.authRepository.currentUserId;
 
     return Scaffold(
-      appBar: AppBar(title: Text(cocktail.name)),
+      appBar: AppBar(
+        title: Text(cocktail.name),
+        actions: [
+          if (canEdit)
+            IconButton(
+              onPressed: () async {
+                final saved = await Navigator.of(context).push<bool>(
+                  MaterialPageRoute(
+                    builder: (_) => CocktailEditorPage(
+                      authRepository: widget.authRepository,
+                      initialCocktail: cocktail,
+                    ),
+                  ),
+                );
+
+                if (saved == true) {
+                  final id = cocktail.id;
+                  if (id != null && id.isNotEmpty) {
+                    final refreshed = await _loadCocktailById(id);
+                    if (refreshed != null && mounted) {
+                      setState(() {
+                        _cocktail = refreshed;
+                        _ingredientNamesFuture = _loadIngredientNames();
+                      });
+                    }
+                  }
+                }
+              },
+              icon: const Icon(Icons.edit_rounded),
+              tooltip: 'Edit cocktail',
+            ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -198,6 +242,10 @@ class _CocktailViewPageState extends State<CocktailViewPage> {
         ],
       ),
     );
+  }
+
+  Future<Cocktail?> _loadCocktailById(String id) async {
+    return _cocktailRepository.findById(id);
   }
 
   Widget _specRow(

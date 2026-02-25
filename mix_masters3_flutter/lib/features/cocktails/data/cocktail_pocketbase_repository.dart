@@ -117,6 +117,7 @@ class CocktailPocketBaseRepository {
   Cocktail _toCocktail(RecordModel record) {
     return Cocktail(
       id: record.id,
+      ownerId: _normalizeNullable(record.data[ownerFieldName]),
       name: record.getStringValue('name'),
       description: _normalizeNullable(record.data['description']),
       method: _normalizeNullable(record.data['method']),
