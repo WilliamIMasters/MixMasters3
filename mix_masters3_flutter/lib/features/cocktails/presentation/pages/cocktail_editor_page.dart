@@ -42,6 +42,7 @@ class _CocktailEditorPageState extends State<CocktailEditorPage> {
   final Set<String> _selectedTags = <String>{};
   final List<_EditableIngredientLine> _ingredientLines = [];
   bool _isSaving = false;
+  bool _ingredientQueriesHydrated = false;
 
   @override
   void initState() {
@@ -88,6 +89,7 @@ class _CocktailEditorPageState extends State<CocktailEditorPage> {
             qty: line.qty,
             unit: line.unit,
             ingredientId: line.ingredientId,
+            ingredientQuery: line.ingredientId,
           ),
         );
       }
@@ -219,6 +221,10 @@ class _CocktailEditorPageState extends State<CocktailEditorPage> {
           }
 
           final ingredients = snapshot.data ?? const <Ingredient>[];
+          if (!_ingredientQueriesHydrated && ingredients.isNotEmpty) {
+            _hydrateIngredientQueries(ingredients);
+            _ingredientQueriesHydrated = true;
+          }
           return Form(
             key: _formKey,
             child: ListView(
@@ -364,6 +370,24 @@ class _CocktailEditorPageState extends State<CocktailEditorPage> {
     return trimmed.isEmpty ? null : trimmed;
   }
 
+  void _hydrateIngredientQueries(List<Ingredient> ingredients) {
+    final nameById = <String, String>{};
+    for (final ingredient in ingredients) {
+      final id = ingredient.id;
+      if (id == null || id.trim().isEmpty) continue;
+      nameById[id] = ingredient.name;
+    }
+
+    for (final line in _ingredientLines) {
+      final ingredientId = line.ingredientId.trim();
+      if (ingredientId.isEmpty) continue;
+      final ingredientName = nameById[ingredientId];
+      if (ingredientName != null && ingredientName.isNotEmpty) {
+        line.ingredientQueryController.text = ingredientName;
+      }
+    }
+  }
+
   String _formatTag(String tag) {
     return tag
         .split('_')
@@ -379,17 +403,24 @@ class _EditableIngredientLine {
   _EditableIngredientLine({
     String qty = '',
     String unit = '',
+    String ingredientQuery = '',
     this.ingredientId = '',
   }) : qtyController = TextEditingController(text: qty),
-       unitController = TextEditingController(text: unit);
+       unitController = TextEditingController(text: unit),
+       ingredientQueryController = TextEditingController(text: ingredientQuery),
+       ingredientFocusNode = FocusNode();
 
   final TextEditingController qtyController;
   final TextEditingController unitController;
+  final TextEditingController ingredientQueryController;
+  final FocusNode ingredientFocusNode;
   String ingredientId;
 
   void dispose() {
     qtyController.dispose();
     unitController.dispose();
+    ingredientQueryController.dispose();
+    ingredientFocusNode.dispose();
   }
 }
 
@@ -410,9 +441,9 @@ class _IngredientLineEditor extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final currentValue = line.ingredientId.trim().isEmpty
-        ? null
-        : line.ingredientId;
+    final options = ingredients
+        .where((ingredient) => ingredient.id != null)
+        .toList(growable: false);
 
     return Card(
       child: Padding(
@@ -449,24 +480,87 @@ class _IngredientLineEditor extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            DropdownButtonFormField<String>(
-              value: currentValue,
-              decoration: const InputDecoration(labelText: 'Ingredient'),
-              items: ingredients
-                  .where((ingredient) => ingredient.id != null)
-                  .map(
-                    (ingredient) => DropdownMenuItem<String>(
-                      value: ingredient.id!,
-                      child: Text(ingredient.name),
-                    ),
-                  )
-                  .toList(growable: false),
-              onChanged: onIngredientChanged,
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'Select an ingredient';
+            RawAutocomplete<Ingredient>(
+              textEditingController: line.ingredientQueryController,
+              focusNode: line.ingredientFocusNode,
+              displayStringForOption: (option) => option.name,
+              optionsBuilder: (value) {
+                final query = value.text.trim().toLowerCase();
+                if (query.isEmpty) {
+                  return options.take(20);
                 }
-                return null;
+                return options.where(
+                  (ingredient) => ingredient.name.toLowerCase().contains(query),
+                );
+              },
+              onSelected: (ingredient) {
+                onIngredientChanged(ingredient.id);
+              },
+              fieldViewBuilder:
+                  (
+                    context,
+                    textEditingController,
+                    focusNode,
+                    onFieldSubmitted,
+                  ) {
+                    return TextFormField(
+                      controller: textEditingController,
+                      focusNode: focusNode,
+                      decoration: const InputDecoration(
+                        labelText: 'Ingredient',
+                        hintText: 'Start typing to search ingredients',
+                      ),
+                      validator: (_) {
+                        if (line.ingredientId.trim().isEmpty) {
+                          return 'Select an ingredient from the list';
+                        }
+                        return null;
+                      },
+                      onChanged: (_) {
+                        final typed = textEditingController.text
+                            .trim()
+                            .toLowerCase();
+                        String? matchedId;
+                        for (final ingredient in options) {
+                          if (ingredient.name.toLowerCase() == typed) {
+                            matchedId = ingredient.id;
+                            break;
+                          }
+                        }
+                        onIngredientChanged(matchedId);
+                      },
+                    );
+                  },
+              optionsViewBuilder: (context, onSelected, options) {
+                final optionList = options.toList(growable: false);
+                return Align(
+                  alignment: Alignment.topLeft,
+                  child: Material(
+                    color: Theme.of(context).cardColor,
+                    elevation: 8,
+                    borderRadius: BorderRadius.circular(12),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxHeight: 220,
+                        minWidth: 260,
+                        maxWidth: 420,
+                      ),
+                      child: ListView.builder(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        shrinkWrap: true,
+                        itemCount: optionList.length,
+                        itemBuilder: (context, index) {
+                          final ingredient = optionList[index];
+                          return ListTile(
+                            dense: true,
+                            title: Text(ingredient.name),
+                            onTap: () => onSelected(ingredient),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                );
               },
             ),
           ],

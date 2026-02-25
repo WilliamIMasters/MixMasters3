@@ -206,7 +206,6 @@ class _CocktailViewPageState extends State<CocktailViewPage> {
                           padding: const EdgeInsets.only(bottom: 10),
                           child: _ingredientRow(
                             context: context,
-                            index: entry.key + 1,
                             line: entry.value,
                             namesById: namesById,
                           ),
@@ -288,13 +287,15 @@ class _CocktailViewPageState extends State<CocktailViewPage> {
 
   Widget _ingredientRow({
     required BuildContext context,
-    required int index,
     required IngredientLine line,
     required Map<String, String> namesById,
   }) {
     final qty = line.qty.trim();
     final unit = line.unit.trim();
-    final amount = [qty, unit].where((part) => part.isNotEmpty).join(' ');
+    final amount = [
+      qty,
+      unit,
+    ].where((part) => part.isNotEmpty).join(' ').trim();
     final ingredientName = namesById[line.ingredientId] ?? line.ingredientId;
 
     return Container(
@@ -308,24 +309,30 @@ class _CocktailViewPageState extends State<CocktailViewPage> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Container(
-            width: 26,
-            height: 26,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: Theme.of(
-                context,
-              ).colorScheme.primary.withValues(alpha: 0.18),
-              shape: BoxShape.circle,
-            ),
-            child: Text(
-              '$index',
-              style: Theme.of(
-                context,
-              ).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700),
-            ),
+          Icon(
+            Icons.fiber_manual_record_rounded,
+            size: 10,
+            color: Theme.of(context).colorScheme.primary,
           ),
           const SizedBox(width: 10),
+          if (amount.isNotEmpty) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: Theme.of(
+                  context,
+                ).colorScheme.primary.withValues(alpha: 0.22),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                amount,
+                style: Theme.of(
+                  context,
+                ).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ),
+            const SizedBox(width: 10),
+          ],
           Expanded(
             child: Text(
               ingredientName,
@@ -334,22 +341,6 @@ class _CocktailViewPageState extends State<CocktailViewPage> {
               ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
             ),
           ),
-          if (amount.isNotEmpty) ...[
-            const SizedBox(width: 10),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: Theme.of(
-                  context,
-                ).colorScheme.primary.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                amount,
-                style: Theme.of(context).textTheme.labelMedium,
-              ),
-            ),
-          ],
         ],
       ),
     );
