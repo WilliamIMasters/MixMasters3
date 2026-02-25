@@ -27,7 +27,7 @@ class _MainShellState extends State<MainShell> {
   Widget build(BuildContext context) {
     final pages = <Widget>[
       const HomePage(),
-      const LibraryPage(),
+      LibraryPage(authRepository: widget.authRepository),
       const OrganizationPage(),
       AccountPage(
         authRepository: widget.authRepository,

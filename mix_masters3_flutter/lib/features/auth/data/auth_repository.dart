@@ -8,7 +8,15 @@ class AuthRepository {
   final String authCollection;
   final PocketBase _pb;
 
+  PocketBase get client => _pb;
+
   bool get isLoggedIn => _pb.authStore.isValid;
+
+  String get currentUserId {
+    final record = _pb.authStore.record;
+    if (record == null) return '';
+    return record.id;
+  }
 
   String get currentUserEmail {
     final record = _pb.authStore.record;
