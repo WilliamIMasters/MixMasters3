@@ -64,9 +64,7 @@ class _AuthPageState extends State<AuthPage> {
     } on ClientException catch (error) {
       if (!mounted) return;
       final response = error.response;
-      final message = response is Map<String, dynamic>
-          ? response['message']?.toString() ?? error.toString()
-          : error.toString();
+      final message = response['message']?.toString() ?? error.toString();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(message)),
       );
@@ -76,10 +74,11 @@ class _AuthPageState extends State<AuthPage> {
         SnackBar(content: Text(error.toString())),
       );
     } finally {
-      if (!mounted) return;
-      setState(() {
-        _isSubmitting = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
     }
   }
 
