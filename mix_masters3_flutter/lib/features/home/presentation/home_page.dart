@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../cocktails/data/cocktail_pocketbase_repository.dart';
 import '../../cocktails/domain/models/cocktail.dart';
@@ -11,10 +12,14 @@ class HomePage extends StatefulWidget {
     super.key,
     required this.authRepository,
     required this.recentlyViewedStore,
+    required this.onAddCocktail,
+    required this.onOpenLibrary,
   });
 
   final AuthRepository authRepository;
   final RecentlyViewedStore recentlyViewedStore;
+  final VoidCallback onAddCocktail;
+  final VoidCallback onOpenLibrary;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -34,8 +39,8 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _loadFeatured() async {
-    final userId = widget.authRepository.currentUserId;
-    if (userId.isEmpty) {
+    final featuredIds = AppConfig.featuredCocktailIds;
+    if (featuredIds.isEmpty) {
       setState(() {
         _featuredFuture = Future.value(const []);
       });
@@ -43,10 +48,7 @@ class _HomePageState extends State<HomePage> {
     }
 
     setState(() {
-      _featuredFuture = _cocktailRepository.listFeaturedCocktails(
-        ownerId: userId,
-        limit: 6,
-      );
+      _featuredFuture = _cocktailRepository.listCocktailsByIds(featuredIds);
     });
   }
 
@@ -78,7 +80,7 @@ class _HomePageState extends State<HomePage> {
             ),
             const SizedBox(height: 8),
             Text(
-              'This section is set up for super-user-managed featured cocktails.',
+              'Featured cocktails are controlled by IDs in AppConfig.',
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 12),
@@ -104,7 +106,7 @@ class _HomePageState extends State<HomePage> {
                       icon: Icons.local_bar_outlined,
                       title: 'No featured cocktails yet',
                       subtitle:
-                          'Add an `isFeatured` boolean field in PocketBase and set it on cocktails.',
+                          'Add cocktail record IDs to AppConfig.featuredCocktailIds.',
                     );
                   }
 
@@ -121,6 +123,45 @@ class _HomePageState extends State<HomePage> {
                     },
                   );
                 },
+              ),
+            ),
+            const SizedBox(height: 18),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Quick Actions',
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: [
+                        FilledButton.icon(
+                          onPressed: widget.onAddCocktail,
+                          icon: const Icon(Icons.add_rounded),
+                          label: const Text('Add Cocktail'),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: widget.onOpenLibrary,
+                          icon: const Icon(Icons.menu_book_rounded),
+                          label: const Text('Open Library'),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: _loadFeatured,
+                          icon: const Icon(Icons.refresh_rounded),
+                          label: const Text('Refresh Home'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 18),

@@ -43,12 +43,20 @@ class _MainShellState extends State<MainShell> {
     }
   }
 
+  void _openLibraryTab() {
+    setState(() {
+      _selectedIndex = 1;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final pages = <Widget>[
       HomePage(
         authRepository: widget.authRepository,
         recentlyViewedStore: widget.recentlyViewedStore,
+        onAddCocktail: _openAddCocktail,
+        onOpenLibrary: _openLibraryTab,
       ),
       LibraryPage(
         authRepository: widget.authRepository,

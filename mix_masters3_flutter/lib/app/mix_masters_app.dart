@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/config/app_config.dart';
 import '../core/config/pocketbase_config.dart';
 import '../features/auth/data/auth_repository.dart';
 import '../features/cocktails/domain/recently_viewed_store.dart';
@@ -18,7 +19,9 @@ class _MixMastersAppState extends State<MixMastersApp> {
     baseUrl: PocketBaseConfig.baseUrl,
     authCollection: PocketBaseConfig.authCollection,
   );
-  final _recentlyViewedStore = RecentlyViewedStore();
+  final _recentlyViewedStore = RecentlyViewedStore(
+    maxItems: AppConfig.recentlyViewedMaxItems,
+  );
 
   bool _isLoggedIn = false;
 

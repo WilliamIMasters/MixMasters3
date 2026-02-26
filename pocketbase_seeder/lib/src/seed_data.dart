@@ -34,9 +34,9 @@ class SeederConfig {
         'PB_INGREDIENT_PARENT_FIELD',
         fallback: 'parentIngredient',
       ),
-      sysUserEmail: _env('PB_SYS_USER_EMAIL', fallback: 'sys@mixmasters.local'),
-      sysUserPassword: _env('PB_SYS_USER_PASSWORD', fallback: 'ChangeMe123!'),
-      sysUserName: _env('PB_SYS_USER_NAME', fallback: 'System User'),
+      sysUserEmail: _env('PB_SYS_USER_EMAIL', fallback: 'a@b.c'),
+      sysUserPassword: _env('PB_SYS_USER_PASSWORD', fallback: 'Manager1'),
+      sysUserName: _env('PB_SYS_USER_NAME', fallback: 'sys'),
     );
   }
 
@@ -217,6 +217,28 @@ const seedIngredients = <IngredientSeed>[
 ];
 
 const seedCocktails = <CocktailSeed>[
+  CocktailSeed(
+    name: 'Moist Martini',
+    description: 'Vodka and falernum unite in a smooth, subtly spiced twist on a classic martini.',
+    method: 'Stir with ice and strain into chilled martini glass.',
+    glassware: 'Martini',
+    ice: 'None',
+    garnish: 'Lemon Twist',
+    prepNotes: 'Express lemon oils over drink and discard or drop peel.',
+    tags: ['classic', 'stirred', 'spirit_forward'],
+    ingredientLines: [
+      CocktailIngredientLineSeed(
+        qty: '2',
+        unit: 'oz',
+        ingredientName: 'Vodka',
+      ),
+      CocktailIngredientLineSeed(
+        qty: '1',
+        unit: 'oz',
+        ingredientName: 'Falernum',
+      ),
+    ],
+  ),
   CocktailSeed(
     name: 'Old Fashioned',
     description: 'Spirit-forward whiskey classic with bitters and sugar.',

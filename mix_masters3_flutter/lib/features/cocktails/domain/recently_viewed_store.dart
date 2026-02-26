@@ -3,7 +3,8 @@ import 'package:flutter/foundation.dart';
 import 'models/cocktail.dart';
 
 class RecentlyViewedStore extends ChangeNotifier {
-  RecentlyViewedStore({this.maxItems = 20});
+  RecentlyViewedStore({this.maxItems = 20})
+    : assert(maxItems > 0, 'maxItems must be greater than 0');
 
   final int maxItems;
   final List<Cocktail> _items = [];
