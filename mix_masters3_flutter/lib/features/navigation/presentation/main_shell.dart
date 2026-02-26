@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../account/presentation/account_page.dart';
 import '../../auth/data/auth_repository.dart';
+import '../../cocktails/domain/recently_viewed_store.dart';
 import '../../cocktails/presentation/pages/cocktail_editor_page.dart';
 import '../../home/presentation/home_page.dart';
 import '../../library/presentation/library_page.dart';
@@ -11,10 +12,12 @@ class MainShell extends StatefulWidget {
   const MainShell({
     super.key,
     required this.authRepository,
+    required this.recentlyViewedStore,
     required this.onSignedOut,
   });
 
   final AuthRepository authRepository;
+  final RecentlyViewedStore recentlyViewedStore;
   final VoidCallback onSignedOut;
 
   @override
@@ -43,10 +46,14 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     final pages = <Widget>[
-      const HomePage(),
+      HomePage(
+        authRepository: widget.authRepository,
+        recentlyViewedStore: widget.recentlyViewedStore,
+      ),
       LibraryPage(
         authRepository: widget.authRepository,
         reloadSignal: _libraryReloadSignal,
+        recentlyViewedStore: widget.recentlyViewedStore,
       ),
       const OrganizationPage(),
       AccountPage(

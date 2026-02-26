@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../cocktails/data/cocktail_pocketbase_repository.dart';
 import '../../cocktails/domain/models/cocktail.dart';
+import '../../cocktails/domain/recently_viewed_store.dart';
 import '../../cocktails/presentation/pages/cocktail_view_page.dart';
 import '../../cocktails/presentation/widgets/cocktail_preview_card.dart';
 
@@ -10,10 +11,12 @@ class LibraryPage extends StatefulWidget {
   const LibraryPage({
     super.key,
     required this.authRepository,
+    required this.recentlyViewedStore,
     this.reloadSignal = 0,
   });
 
   final AuthRepository authRepository;
+  final RecentlyViewedStore recentlyViewedStore;
   final int reloadSignal;
 
   @override
@@ -217,12 +220,13 @@ class _LibraryPageState extends State<LibraryPage> {
                                         Navigator.of(context)
                                             .push<bool>(
                                               MaterialPageRoute(
-                                                builder: (_) =>
-                                                    CocktailViewPage(
-                                                      cocktail: cocktail,
-                                                      authRepository:
-                                                          widget.authRepository,
-                                                    ),
+                                                builder: (_) => CocktailViewPage(
+                                                  cocktail: cocktail,
+                                                  authRepository:
+                                                      widget.authRepository,
+                                                  recentlyViewedStore: widget
+                                                      .recentlyViewedStore,
+                                                ),
                                               ),
                                             )
                                             .then((_) {

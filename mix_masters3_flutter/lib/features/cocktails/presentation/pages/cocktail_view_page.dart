@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../auth/data/auth_repository.dart';
+import '../../domain/recently_viewed_store.dart';
 import '../../data/cocktail_pocketbase_repository.dart';
 import '../../../ingredients/data/ingredient_pocketbase_repository.dart';
 import 'cocktail_editor_page.dart';
@@ -12,10 +13,12 @@ class CocktailViewPage extends StatefulWidget {
     super.key,
     required this.cocktail,
     required this.authRepository,
+    required this.recentlyViewedStore,
   });
 
   final Cocktail cocktail;
   final AuthRepository authRepository;
+  final RecentlyViewedStore recentlyViewedStore;
 
   @override
   State<CocktailViewPage> createState() => _CocktailViewPageState();
@@ -37,6 +40,7 @@ class _CocktailViewPageState extends State<CocktailViewPage> {
       pocketBase: widget.authRepository.client,
     );
     _cocktail = widget.cocktail;
+    widget.recentlyViewedStore.add(_cocktail);
     _ingredientNamesFuture = _loadIngredientNames();
   }
 
@@ -97,6 +101,7 @@ class _CocktailViewPageState extends State<CocktailViewPage> {
                         _cocktail = refreshed;
                         _ingredientNamesFuture = _loadIngredientNames();
                       });
+                      widget.recentlyViewedStore.add(refreshed);
                     }
                   }
                 }

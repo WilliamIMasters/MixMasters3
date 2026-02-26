@@ -27,6 +27,30 @@ class CocktailPocketBaseRepository {
     return records.map(_toCocktail).toList(growable: false);
   }
 
+  Future<List<Cocktail>> listFeaturedCocktails({
+    String? ownerId,
+    int limit = 10,
+  }) async {
+    final ownerFilter = ownerId == null || ownerId.trim().isEmpty
+        ? ''
+        : '$ownerFieldName = "${_escapeFilterValue(ownerId)}" && ';
+
+    try {
+      final page = await _pocketBase
+          .collection(collectionName)
+          .getList(
+            page: 1,
+            perPage: limit,
+            filter: '${ownerFilter}isFeatured = true',
+            sort: '-lastEdited,-updated',
+          );
+      return page.items.map(_toCocktail).toList(growable: false);
+    } on ClientException {
+      final all = await listCocktails(ownerId: ownerId);
+      return all.take(limit).toList(growable: false);
+    }
+  }
+
   Future<Cocktail?> findById(String id) async {
     if (id.trim().isEmpty) return null;
     try {
