@@ -13,13 +13,13 @@ class HomePage extends StatefulWidget {
     required this.authRepository,
     required this.recentlyViewedStore,
     required this.onAddCocktail,
-    required this.onOpenLibrary,
+    required this.onOpenBrowse,
   });
 
   final AuthRepository authRepository;
   final RecentlyViewedStore recentlyViewedStore;
   final VoidCallback onAddCocktail;
-  final VoidCallback onOpenLibrary;
+  final VoidCallback onOpenBrowse;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -149,9 +149,9 @@ class _HomePageState extends State<HomePage> {
                           label: const Text('Add Cocktail'),
                         ),
                         OutlinedButton.icon(
-                          onPressed: widget.onOpenLibrary,
-                          icon: const Icon(Icons.menu_book_rounded),
-                          label: const Text('Open Library'),
+                          onPressed: widget.onOpenBrowse,
+                          icon: const Icon(Icons.travel_explore_rounded),
+                          label: const Text('Open Browse'),
                         ),
                         OutlinedButton.icon(
                           onPressed: _loadFeatured,
@@ -214,7 +214,7 @@ class _HomePageState extends State<HomePage> {
                     icon: Icons.history_rounded,
                     title: 'No recently viewed cocktails',
                     subtitle:
-                        'Open cocktail specs from Library or Featured to see them here.',
+                        'Open cocktail specs from Browse or Featured to see them here.',
                   );
                 }
 

@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../account/presentation/account_page.dart';
 import '../../auth/data/auth_repository.dart';
+import '../../browse/presentation/browse_page.dart';
 import '../../cocktails/domain/recently_viewed_store.dart';
 import '../../cocktails/presentation/pages/cocktail_editor_page.dart';
 import '../../home/presentation/home_page.dart';
-import '../../library/presentation/library_page.dart';
 import '../../organization/presentation/organization_page.dart';
 
 class MainShell extends StatefulWidget {
@@ -26,7 +26,6 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _selectedIndex = 0;
-  int _libraryReloadSignal = 0;
 
   Future<void> _openAddCocktail() async {
     final created = await Navigator.of(context).push<bool>(
@@ -38,12 +37,11 @@ class _MainShellState extends State<MainShell> {
     if (created == true) {
       setState(() {
         _selectedIndex = 1;
-        _libraryReloadSignal += 1;
       });
     }
   }
 
-  void _openLibraryTab() {
+  void _openBrowseTab() {
     setState(() {
       _selectedIndex = 1;
     });
@@ -56,11 +54,10 @@ class _MainShellState extends State<MainShell> {
         authRepository: widget.authRepository,
         recentlyViewedStore: widget.recentlyViewedStore,
         onAddCocktail: _openAddCocktail,
-        onOpenLibrary: _openLibraryTab,
+        onOpenBrowse: _openBrowseTab,
       ),
-      LibraryPage(
+      BrowsePage(
         authRepository: widget.authRepository,
-        reloadSignal: _libraryReloadSignal,
         recentlyViewedStore: widget.recentlyViewedStore,
       ),
       OrganizationPage(authRepository: widget.authRepository),
@@ -70,7 +67,7 @@ class _MainShellState extends State<MainShell> {
       ),
     ];
 
-    final titles = <String>['Home', 'Library', 'Organisation', 'Account'];
+    final titles = <String>['Home', 'Browse', 'Organisation', 'Account'];
 
     return Scaffold(
       appBar: AppBar(title: Text(titles[_selectedIndex])),
@@ -96,13 +93,13 @@ class _MainShellState extends State<MainShell> {
             label: 'Home',
           ),
           NavigationDestination(
-            icon: Icon(Icons.menu_book_outlined),
-            selectedIcon: Icon(Icons.menu_book),
-            label: 'Library',
+            icon: Icon(Icons.travel_explore_outlined),
+            selectedIcon: Icon(Icons.travel_explore),
+            label: 'Browse',
           ),
           NavigationDestination(
-            icon: Icon(Icons.business_outlined),
-            selectedIcon: Icon(Icons.business),
+            icon: Icon(Icons.apartment_outlined),
+            selectedIcon: Icon(Icons.apartment),
             label: 'Organisation',
           ),
           NavigationDestination(
