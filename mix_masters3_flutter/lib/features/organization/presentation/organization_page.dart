@@ -1,28 +1,384 @@
 import 'package:flutter/material.dart';
+import 'package:pocketbase/pocketbase.dart';
 
-class OrganizationPage extends StatelessWidget {
-  const OrganizationPage({super.key});
+import '../../auth/data/auth_repository.dart';
+import '../data/invite_repository.dart';
+import '../data/membership_repository.dart';
+import '../data/organization_repository.dart';
+import '../domain/models/invite_status.dart';
+import '../domain/models/membership_role.dart';
+import '../domain/models/organization.dart';
+import '../domain/models/organization_membership.dart';
+
+class OrganizationPage extends StatefulWidget {
+  const OrganizationPage({super.key, required this.authRepository});
+
+  final AuthRepository authRepository;
+
+  @override
+  State<OrganizationPage> createState() => _OrganizationPageState();
+}
+
+class _OrganizationPageState extends State<OrganizationPage> {
+  late final OrganizationRepository _organizationRepository;
+  late final MembershipRepository _membershipRepository;
+  late final InviteRepository _inviteRepository;
+
+  Future<List<_OrganizationSummary>>? _summaryFuture;
+  bool _isCreatingOrganization = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _organizationRepository = OrganizationRepository(
+      pocketBase: widget.authRepository.client,
+    );
+    _membershipRepository = MembershipRepository(
+      pocketBase: widget.authRepository.client,
+    );
+    _inviteRepository = InviteRepository(
+      pocketBase: widget.authRepository.client,
+    );
+    _reload();
+  }
+
+  Future<void> _reload() async {
+    final userId = widget.authRepository.currentUserId.trim();
+    setState(() {
+      _summaryFuture = userId.isEmpty
+          ? Future.value(const [])
+          : _loadSummariesForUser(userId);
+    });
+  }
+
+  Future<List<_OrganizationSummary>> _loadSummariesForUser(
+    String userId,
+  ) async {
+    final memberships = await _membershipRepository.listByMember(userId);
+    if (memberships.isEmpty) return const [];
+
+    final summaries = await Future.wait(
+      memberships.map((membership) async {
+        final organization = await _organizationRepository.findById(
+          membership.organizationId,
+        );
+        if (organization == null) return null;
+
+        final memberList = await _membershipRepository.listByOrganization(
+          membership.organizationId,
+        );
+        final pendingInvites = await _inviteRepository.listByOrganization(
+          membership.organizationId,
+          statuses: const [InviteStatus.pending],
+        );
+
+        return _OrganizationSummary(
+          organization: organization,
+          membership: membership,
+          memberCount: memberList.length,
+          pendingInviteCount: pendingInvites.length,
+        );
+      }),
+    );
+
+    final valid = summaries.whereType<_OrganizationSummary>().toList(
+      growable: false,
+    );
+    valid.sort(
+      (a, b) => b.membership.joinedAt.compareTo(a.membership.joinedAt),
+    );
+    return valid;
+  }
+
+  Future<void> _createOrganization() async {
+    if (_isCreatingOrganization) return;
+
+    final nameController = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Create Organization'),
+          content: Form(
+            key: formKey,
+            child: TextFormField(
+              controller: nameController,
+              autofocus: true,
+              decoration: const InputDecoration(labelText: 'Organization name'),
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return 'Enter an organization name';
+                }
+                if (value.trim().length < 3) {
+                  return 'Use at least 3 characters';
+                }
+                return null;
+              },
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                final form = formKey.currentState;
+                if (form == null || !form.validate()) return;
+                Navigator.of(context).pop(nameController.text.trim());
+              },
+              child: const Text('Create'),
+            ),
+          ],
+        );
+      },
+    );
+
+    nameController.dispose();
+    if (!mounted || name == null || name.isEmpty) return;
+
+    final userId = widget.authRepository.currentUserId.trim();
+    if (userId.isEmpty) return;
+
+    setState(() {
+      _isCreatingOrganization = true;
+    });
+
+    try {
+      final organization = await _organizationRepository.create(
+        name: name,
+        ownerUserId: userId,
+      );
+
+      await _membershipRepository.create(
+        organizationId: organization.id,
+        memberUserId: userId,
+        roles: const [MembershipRole.owner],
+        joinedAt: DateTime.now().toUtc(),
+      );
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Created organization "${organization.name}"')),
+      );
+      await _reload();
+    } on ClientException catch (error) {
+      if (!mounted) return;
+      final message = error.response['message']?.toString() ?? error.toString();
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.toString())));
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isCreatingOrganization = false;
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Center(
+    return SafeArea(
+      child: RefreshIndicator(
+        onRefresh: _reload,
+        child: FutureBuilder<List<_OrganizationSummary>>(
+          future: _summaryFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
+
+            if (snapshot.hasError) {
+              return ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  _MessageCard(
+                    icon: Icons.error_outline,
+                    title: 'Failed to load organization data',
+                    subtitle: snapshot.error.toString(),
+                    actionLabel: 'Try again',
+                    onAction: _reload,
+                  ),
+                ],
+              );
+            }
+
+            final summaries = snapshot.data ?? const <_OrganizationSummary>[];
+            if (summaries.isEmpty) {
+              return ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  _MessageCard(
+                    icon: Icons.business_outlined,
+                    title: 'No organization yet',
+                    subtitle:
+                        'Create an organization to start inviting your team.',
+                    actionLabel: _isCreatingOrganization
+                        ? 'Creating...'
+                        : 'Create New Organization',
+                    onAction: _isCreatingOrganization
+                        ? null
+                        : _createOrganization,
+                  ),
+                ],
+              );
+            }
+
+            return ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      'Your Organizations',
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    const Spacer(),
+                    FilledButton.icon(
+                      onPressed: _isCreatingOrganization
+                          ? null
+                          : _createOrganization,
+                      icon: const Icon(Icons.add),
+                      label: const Text('New'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                ...summaries.map((summary) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: _OrganizationCard(summary: summary),
+                  );
+                }),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _OrganizationSummary {
+  const _OrganizationSummary({
+    required this.organization,
+    required this.membership,
+    required this.memberCount,
+    required this.pendingInviteCount,
+  });
+
+  final Organization organization;
+  final OrganizationMembership membership;
+  final int memberCount;
+  final int pendingInviteCount;
+}
+
+class _OrganizationCard extends StatelessWidget {
+  const _OrganizationCard({required this.summary});
+
+  final _OrganizationSummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final joined = _formatDate(summary.membership.joinedAt);
+    final roles = summary.membership.roles;
+
+    return Card(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(14),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(
-              Icons.construction,
-              size: 56,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Organisation',
-              style: Theme.of(context).textTheme.headlineMedium,
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    summary.organization.name,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
+                if (roles.contains(MembershipRole.owner))
+                  Chip(
+                    label: const Text('Owner'),
+                    visualDensity: VisualDensity.compact,
+                  ),
+              ],
             ),
             const SizedBox(height: 8),
-            const Text('Under construction', textAlign: TextAlign.center),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: roles
+                  .map(
+                    (role) => Chip(
+                      label: Text(_formatRole(role)),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  )
+                  .toList(growable: false),
+            ),
+            const SizedBox(height: 8),
+            Text('Members: ${summary.memberCount}'),
+            Text('Pending invites: ${summary.pendingInviteCount}'),
+            Text('Joined: $joined'),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _formatRole(String role) {
+    if (role.isEmpty) return role;
+    return role[0].toUpperCase() + role.substring(1).toLowerCase();
+  }
+
+  String _formatDate(DateTime value) {
+    final local = value.toLocal();
+    final year = local.year.toString().padLeft(4, '0');
+    final month = local.month.toString().padLeft(2, '0');
+    final day = local.day.toString().padLeft(2, '0');
+    return '$year-$month-$day';
+  }
+}
+
+class _MessageCard extends StatelessWidget {
+  const _MessageCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.actionLabel,
+    required this.onAction,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 28, color: Theme.of(context).colorScheme.primary),
+            const SizedBox(height: 10),
+            Text(title, style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 6),
+            Text(subtitle),
+            const SizedBox(height: 12),
+            FilledButton(onPressed: onAction, child: Text(actionLabel)),
           ],
         ),
       ),

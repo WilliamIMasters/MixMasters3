@@ -63,7 +63,7 @@ class _MainShellState extends State<MainShell> {
         reloadSignal: _libraryReloadSignal,
         recentlyViewedStore: widget.recentlyViewedStore,
       ),
-      const OrganizationPage(),
+      OrganizationPage(authRepository: widget.authRepository),
       AccountPage(
         authRepository: widget.authRepository,
         onSignedOut: widget.onSignedOut,
