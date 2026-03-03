@@ -24,8 +24,10 @@ class _OrganizationPageState extends State<OrganizationPage> {
   late final MembershipRepository _membershipRepository;
   late final InviteRepository _inviteRepository;
 
-  Future<List<_OrganizationSummary>>? _summaryFuture;
+  bool _isLoading = false;
   bool _isCreatingOrganization = false;
+  String? _errorMessage;
+  List<_OrganizationSummary> _summaries = const [];
 
   @override
   void initState() {
@@ -44,11 +46,32 @@ class _OrganizationPageState extends State<OrganizationPage> {
 
   Future<void> _reload() async {
     final userId = widget.authRepository.currentUserId.trim();
+    if (!mounted) return;
     setState(() {
-      _summaryFuture = userId.isEmpty
-          ? Future.value(const [])
-          : _loadSummariesForUser(userId);
+      _isLoading = true;
+      _errorMessage = null;
     });
+
+    try {
+      final summaries = userId.isEmpty
+          ? const <_OrganizationSummary>[]
+          : await _loadSummariesForUser(userId);
+      if (!mounted) return;
+      setState(() {
+        _summaries = summaries;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = error.toString();
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
   }
 
   Future<List<_OrganizationSummary>> _loadSummariesForUser(
@@ -93,50 +116,10 @@ class _OrganizationPageState extends State<OrganizationPage> {
   Future<void> _createOrganization() async {
     if (_isCreatingOrganization) return;
 
-    final nameController = TextEditingController();
-    final formKey = GlobalKey<FormState>();
-
     final name = await showDialog<String>(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('Create Organization'),
-          content: Form(
-            key: formKey,
-            child: TextFormField(
-              controller: nameController,
-              autofocus: true,
-              decoration: const InputDecoration(labelText: 'Organization name'),
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'Enter an organization name';
-                }
-                if (value.trim().length < 3) {
-                  return 'Use at least 3 characters';
-                }
-                return null;
-              },
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () {
-                final form = formKey.currentState;
-                if (form == null || !form.validate()) return;
-                Navigator.of(context).pop(nameController.text.trim());
-              },
-              child: const Text('Create'),
-            ),
-          ],
-        );
-      },
+      builder: (_) => const _CreateOrganizationDialog(),
     );
-
-    nameController.dispose();
     if (!mounted || name == null || name.isEmpty) return;
 
     final userId = widget.authRepository.currentUserId.trim();
@@ -189,80 +172,114 @@ class _OrganizationPageState extends State<OrganizationPage> {
     return SafeArea(
       child: RefreshIndicator(
         onRefresh: _reload,
-        child: FutureBuilder<List<_OrganizationSummary>>(
-          future: _summaryFuture,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
-            }
-
-            if (snapshot.hasError) {
-              return ListView(
-                padding: const EdgeInsets.all(16),
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            if (_isLoading) const LinearProgressIndicator(),
+            if (_isLoading) const SizedBox(height: 12),
+            if (_errorMessage != null)
+              _MessageCard(
+                icon: Icons.error_outline,
+                title: 'Failed to load organization data',
+                subtitle: _errorMessage!,
+                actionLabel: 'Try again',
+                onAction: _reload,
+              )
+            else if (_summaries.isEmpty)
+              _MessageCard(
+                icon: Icons.business_outlined,
+                title: 'No organization yet',
+                subtitle: 'Create an organization to start inviting your team.',
+                actionLabel: _isCreatingOrganization
+                    ? 'Creating...'
+                    : 'Create New Organization',
+                onAction: _isCreatingOrganization ? null : _createOrganization,
+              )
+            else ...[
+              Row(
                 children: [
-                  _MessageCard(
-                    icon: Icons.error_outline,
-                    title: 'Failed to load organization data',
-                    subtitle: snapshot.error.toString(),
-                    actionLabel: 'Try again',
-                    onAction: _reload,
+                  Text(
+                    'Your Organizations',
+                    style: Theme.of(context).textTheme.headlineSmall,
                   ),
-                ],
-              );
-            }
-
-            final summaries = snapshot.data ?? const <_OrganizationSummary>[];
-            if (summaries.isEmpty) {
-              return ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  _MessageCard(
-                    icon: Icons.business_outlined,
-                    title: 'No organization yet',
-                    subtitle:
-                        'Create an organization to start inviting your team.',
-                    actionLabel: _isCreatingOrganization
-                        ? 'Creating...'
-                        : 'Create New Organization',
-                    onAction: _isCreatingOrganization
+                  const Spacer(),
+                  FilledButton.icon(
+                    onPressed: _isCreatingOrganization
                         ? null
                         : _createOrganization,
+                    icon: const Icon(Icons.add),
+                    label: const Text('New'),
                   ),
                 ],
-              );
-            }
-
-            return ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      'Your Organizations',
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                    const Spacer(),
-                    FilledButton.icon(
-                      onPressed: _isCreatingOrganization
-                          ? null
-                          : _createOrganization,
-                      icon: const Icon(Icons.add),
-                      label: const Text('New'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                ...summaries.map((summary) {
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: _OrganizationCard(summary: summary),
-                  );
-                }),
-              ],
-            );
-          },
+              ),
+              const SizedBox(height: 12),
+              ..._summaries.map((summary) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: _OrganizationCard(summary: summary),
+                );
+              }),
+            ],
+          ],
         ),
       ),
+    );
+  }
+}
+
+class _CreateOrganizationDialog extends StatefulWidget {
+  const _CreateOrganizationDialog();
+
+  @override
+  State<_CreateOrganizationDialog> createState() =>
+      _CreateOrganizationDialogState();
+}
+
+class _CreateOrganizationDialogState extends State<_CreateOrganizationDialog> {
+  final _nameController = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final form = _formKey.currentState;
+    if (form == null || !form.validate()) return;
+    Navigator.of(context).pop(_nameController.text.trim());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Create Organization'),
+      content: Form(
+        key: _formKey,
+        child: TextFormField(
+          controller: _nameController,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'Organization name'),
+          validator: (value) {
+            if (value == null || value.trim().isEmpty) {
+              return 'Enter an organization name';
+            }
+            if (value.trim().length < 3) {
+              return 'Use at least 3 characters';
+            }
+            return null;
+          },
+          onFieldSubmitted: (_) => _submit(),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(onPressed: _submit, child: const Text('Create')),
+      ],
     );
   }
 }
