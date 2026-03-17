@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:pocketbase/pocketbase.dart';
 
+import '../../../core/config/pocketbase_config.dart';
 import '../../auth/data/auth_repository.dart';
-import '../data/invite_repository.dart';
+import '../../cocktails/data/cocktail_pocketbase_repository.dart';
 import '../data/membership_repository.dart';
 import '../data/organization_repository.dart';
-import '../domain/models/invite_status.dart';
 import '../domain/models/membership_role.dart';
 import '../domain/models/organization.dart';
 import '../domain/models/organization_membership.dart';
+import 'organization_detail_page.dart';
 
 class OrganizationPage extends StatefulWidget {
   const OrganizationPage({super.key, required this.authRepository});
@@ -22,7 +23,7 @@ class OrganizationPage extends StatefulWidget {
 class _OrganizationPageState extends State<OrganizationPage> {
   late final OrganizationRepository _organizationRepository;
   late final MembershipRepository _membershipRepository;
-  late final InviteRepository _inviteRepository;
+  late final CocktailPocketBaseRepository _cocktailRepository;
 
   bool _isLoading = false;
   bool _isCreatingOrganization = false;
@@ -38,7 +39,7 @@ class _OrganizationPageState extends State<OrganizationPage> {
     _membershipRepository = MembershipRepository(
       pocketBase: widget.authRepository.client,
     );
-    _inviteRepository = InviteRepository(
+    _cocktailRepository = CocktailPocketBaseRepository(
       pocketBase: widget.authRepository.client,
     );
     _reload();
@@ -74,9 +75,7 @@ class _OrganizationPageState extends State<OrganizationPage> {
     }
   }
 
-  Future<List<_OrganizationSummary>> _loadSummariesForUser(
-    String userId,
-  ) async {
+  Future<List<_OrganizationSummary>> _loadSummariesForUser(String userId) async {
     final memberships = await _membershipRepository.listByMember(userId);
     if (memberships.isEmpty) return const [];
 
@@ -87,19 +86,38 @@ class _OrganizationPageState extends State<OrganizationPage> {
         );
         if (organization == null) return null;
 
-        final memberList = await _membershipRepository.listByOrganization(
+        final orgMemberships = await _membershipRepository.listByOrganization(
           membership.organizationId,
         );
-        final pendingInvites = await _inviteRepository.listByOrganization(
-          membership.organizationId,
-          statuses: const [InviteStatus.pending],
+        final memberIds = orgMemberships
+            .map((item) => item.memberUserId.trim())
+            .where((id) => id.isNotEmpty)
+            .toSet()
+            .toList(growable: false);
+
+        final cocktailGroups = await Future.wait(
+          memberIds.map(
+            (memberId) => _cocktailRepository.listCocktails(ownerId: memberId),
+          ),
         );
+        final cocktailIds = <String>{};
+        for (final group in cocktailGroups) {
+          for (final cocktail in group) {
+            final id = cocktail.id;
+            if (id != null && id.trim().isNotEmpty) {
+              cocktailIds.add(id);
+            }
+          }
+        }
+
+        final menuCount = await _loadMenuCount(organization.id);
 
         return _OrganizationSummary(
           organization: organization,
           membership: membership,
-          memberCount: memberList.length,
-          pendingInviteCount: pendingInvites.length,
+          memberCount: orgMemberships.length,
+          cocktailCount: cocktailIds.length,
+          menuCount: menuCount,
         );
       }),
     );
@@ -107,20 +125,32 @@ class _OrganizationPageState extends State<OrganizationPage> {
     final valid = summaries.whereType<_OrganizationSummary>().toList(
       growable: false,
     );
-    valid.sort(
-      (a, b) => b.membership.joinedAt.compareTo(a.membership.joinedAt),
-    );
+    valid.sort((a, b) => b.membership.joinedAt.compareTo(a.membership.joinedAt));
     return valid;
+  }
+
+  Future<int> _loadMenuCount(String organizationId) async {
+    try {
+      final records = await widget.authRepository.client
+          .collection(PocketBaseConfig.menusCollection)
+          .getFullList(
+            filter:
+                '${PocketBaseConfig.menuOrganizationField} = "${_escape(organizationId)}"',
+          );
+      return records.length;
+    } catch (_) {
+      return 0;
+    }
   }
 
   Future<void> _createOrganization() async {
     if (_isCreatingOrganization) return;
 
-    final name = await showDialog<String>(
+    final input = await showDialog<_OrganizationInput>(
       context: context,
       builder: (_) => const _CreateOrganizationDialog(),
     );
-    if (!mounted || name == null || name.isEmpty) return;
+    if (!mounted || input == null || input.name.isEmpty) return;
 
     final userId = widget.authRepository.currentUserId.trim();
     if (userId.isEmpty) return;
@@ -131,7 +161,8 @@ class _OrganizationPageState extends State<OrganizationPage> {
 
     try {
       final organization = await _organizationRepository.create(
-        name: name,
+        name: input.name,
+        description: input.description,
         ownerUserId: userId,
       );
 
@@ -150,20 +181,31 @@ class _OrganizationPageState extends State<OrganizationPage> {
     } on ClientException catch (error) {
       if (!mounted) return;
       final message = error.response['message']?.toString() ?? error.toString();
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(message)));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
     } finally {
       if (mounted) {
         setState(() {
           _isCreatingOrganization = false;
         });
       }
+    }
+  }
+
+  Future<void> _openOrganization(_OrganizationSummary summary) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => OrganizationDetailPage(
+          authRepository: widget.authRepository,
+          organization: summary.organization,
+          currentMembership: summary.membership,
+        ),
+      ),
+    );
+    if (mounted) {
+      await _reload();
     }
   }
 
@@ -204,9 +246,7 @@ class _OrganizationPageState extends State<OrganizationPage> {
                   ),
                   const Spacer(),
                   FilledButton.icon(
-                    onPressed: _isCreatingOrganization
-                        ? null
-                        : _createOrganization,
+                    onPressed: _isCreatingOrganization ? null : _createOrganization,
                     icon: const Icon(Icons.add),
                     label: const Text('New'),
                   ),
@@ -216,7 +256,10 @@ class _OrganizationPageState extends State<OrganizationPage> {
               ..._summaries.map((summary) {
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 10),
-                  child: _OrganizationCard(summary: summary),
+                  child: _OrganizationCard(
+                    summary: summary,
+                    onTap: () => _openOrganization(summary),
+                  ),
                 );
               }),
             ],
@@ -225,30 +268,40 @@ class _OrganizationPageState extends State<OrganizationPage> {
       ),
     );
   }
+
+  String _escape(String value) {
+    return value.replaceAll(r'\', r'\\').replaceAll('"', r'\"');
+  }
 }
 
 class _CreateOrganizationDialog extends StatefulWidget {
   const _CreateOrganizationDialog();
 
   @override
-  State<_CreateOrganizationDialog> createState() =>
-      _CreateOrganizationDialogState();
+  State<_CreateOrganizationDialog> createState() => _CreateOrganizationDialogState();
 }
 
 class _CreateOrganizationDialogState extends State<_CreateOrganizationDialog> {
   final _nameController = TextEditingController();
+  final _descriptionController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
 
   @override
   void dispose() {
     _nameController.dispose();
+    _descriptionController.dispose();
     super.dispose();
   }
 
   void _submit() {
     final form = _formKey.currentState;
     if (form == null || !form.validate()) return;
-    Navigator.of(context).pop(_nameController.text.trim());
+    Navigator.of(context).pop(
+      _OrganizationInput(
+        name: _nameController.text.trim(),
+        description: _descriptionController.text.trim(),
+      ),
+    );
   }
 
   @override
@@ -257,20 +310,32 @@ class _CreateOrganizationDialogState extends State<_CreateOrganizationDialog> {
       title: const Text('Create Organization'),
       content: Form(
         key: _formKey,
-        child: TextFormField(
-          controller: _nameController,
-          autofocus: true,
-          decoration: const InputDecoration(labelText: 'Organization name'),
-          validator: (value) {
-            if (value == null || value.trim().isEmpty) {
-              return 'Enter an organization name';
-            }
-            if (value.trim().length < 3) {
-              return 'Use at least 3 characters';
-            }
-            return null;
-          },
-          onFieldSubmitted: (_) => _submit(),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextFormField(
+              controller: _nameController,
+              autofocus: true,
+              decoration: const InputDecoration(labelText: 'Organization name'),
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return 'Enter an organization name';
+                }
+                if (value.trim().length < 3) {
+                  return 'Use at least 3 characters';
+                }
+                return null;
+              },
+              onFieldSubmitted: (_) => _submit(),
+            ),
+            const SizedBox(height: 10),
+            TextFormField(
+              controller: _descriptionController,
+              minLines: 2,
+              maxLines: 3,
+              decoration: const InputDecoration(labelText: 'Description (optional)'),
+            ),
+          ],
         ),
       ),
       actions: [
@@ -284,85 +349,143 @@ class _CreateOrganizationDialogState extends State<_CreateOrganizationDialog> {
   }
 }
 
+class _OrganizationInput {
+  const _OrganizationInput({required this.name, required this.description});
+
+  final String name;
+  final String description;
+}
+
 class _OrganizationSummary {
   const _OrganizationSummary({
     required this.organization,
     required this.membership,
     required this.memberCount,
-    required this.pendingInviteCount,
+    required this.cocktailCount,
+    required this.menuCount,
   });
 
   final Organization organization;
   final OrganizationMembership membership;
   final int memberCount;
-  final int pendingInviteCount;
+  final int cocktailCount;
+  final int menuCount;
 }
 
 class _OrganizationCard extends StatelessWidget {
-  const _OrganizationCard({required this.summary});
+  const _OrganizationCard({required this.summary, required this.onTap});
 
   final _OrganizationSummary summary;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final joined = _formatDate(summary.membership.joinedAt);
-    final roles = summary.membership.roles;
+    final roleLabel = _roleLabel(summary.membership.roles);
+    final description = summary.organization.description?.trim();
 
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    summary.organization.name,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                ),
-                if (roles.contains(MembershipRole.owner))
-                  Chip(
-                    label: const Text('Owner'),
-                    visualDensity: VisualDensity.compact,
-                  ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: roles
-                  .map(
-                    (role) => Chip(
-                      label: Text(_formatRole(role)),
-                      visualDensity: VisualDensity.compact,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(
+                      summary.organization.name,
+                      style: Theme.of(context).textTheme.titleLarge,
                     ),
-                  )
-                  .toList(growable: false),
-            ),
-            const SizedBox(height: 8),
-            Text('Members: ${summary.memberCount}'),
-            Text('Pending invites: ${summary.pendingInviteCount}'),
-            Text('Joined: $joined'),
-          ],
+                  ),
+                  Chip(label: Text(roleLabel)),
+                ],
+              ),
+              if (description != null && description.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(description, style: Theme.of(context).textTheme.bodyMedium),
+              ],
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: _StatTile(
+                      icon: Icons.groups_outlined,
+                      label: 'Members',
+                      value: summary.memberCount.toString(),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _StatTile(
+                      icon: Icons.local_bar_outlined,
+                      label: 'Cocktails',
+                      value: summary.cocktailCount.toString(),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _StatTile(
+                      icon: Icons.menu_book_outlined,
+                      label: 'Menus',
+                      value: summary.menuCount.toString(),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  String _formatRole(String role) {
-    if (role.isEmpty) return role;
-    return role[0].toUpperCase() + role.substring(1).toLowerCase();
+  String _roleLabel(List<String> roles) {
+    if (roles.contains(MembershipRole.owner)) return 'Owner';
+    if (roles.contains(MembershipRole.manager)) return 'Manager';
+    if (roles.contains(MembershipRole.bartender)) return 'Bartender';
+    if (roles.isEmpty) return 'Member';
+    return _capitalize(roles.first);
   }
 
-  String _formatDate(DateTime value) {
-    final local = value.toLocal();
-    final year = local.year.toString().padLeft(4, '0');
-    final month = local.month.toString().padLeft(2, '0');
-    final day = local.day.toString().padLeft(2, '0');
-    return '$year-$month-$day';
+  String _capitalize(String value) {
+    if (value.isEmpty) return value;
+    return value.substring(0, 1).toUpperCase() + value.substring(1).toLowerCase();
+  }
+}
+
+class _StatTile extends StatelessWidget {
+  const _StatTile({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18),
+          const SizedBox(height: 4),
+          Text(value, style: Theme.of(context).textTheme.titleMedium),
+          Text(label, style: Theme.of(context).textTheme.labelSmall),
+        ],
+      ),
+    );
   }
 }
 

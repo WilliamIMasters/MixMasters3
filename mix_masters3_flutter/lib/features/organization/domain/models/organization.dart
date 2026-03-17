@@ -3,6 +3,7 @@ class Organization {
     required this.id,
     required this.name,
     required this.ownerId,
+    this.description,
     this.createdAt,
     this.updatedAt,
   });
@@ -10,6 +11,7 @@ class Organization {
   final String id;
   final String name;
   final String ownerId;
+  final String? description;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -17,6 +19,7 @@ class Organization {
     String? id,
     String? name,
     String? ownerId,
+    String? description,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -24,6 +27,7 @@ class Organization {
       id: id ?? this.id,
       name: name ?? this.name,
       ownerId: ownerId ?? this.ownerId,
+      description: description ?? this.description,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

@@ -67,6 +67,14 @@ class MembershipRepository {
     return _toMembership(record);
   }
 
+  Future<void> delete(String membershipId) async {
+    final normalized = membershipId.trim();
+    if (normalized.isEmpty) {
+      throw ArgumentError('Membership id is required for delete.');
+    }
+    await _pocketBase.collection(collectionName).delete(normalized);
+  }
+
   OrganizationMembership _toMembership(RecordModel record) {
     final created = record.get<String>('created');
     final updated = record.get<String>('updated');
