@@ -46,3 +46,12 @@ Future<List<Ingredient>> ingredientSearch(
 ) async {
   return ref.read(ingredientRepositoryProvider).search(query);
 }
+
+@riverpod
+class IngredientQuery extends _$IngredientQuery {
+  @override
+  String build() => '';
+
+  void update(String q) => state = q;
+  void clear() => state = '';
+}

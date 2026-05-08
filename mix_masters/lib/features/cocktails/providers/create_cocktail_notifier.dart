@@ -35,11 +35,17 @@ class CreateCocktailState {
   final List<IngredientFormLine> ingredients;
   final bool submitting;
   final String? error;
+  final String? selectedMethod;
+  final String? selectedGlassware;
+  final String? selectedIce;
 
   const CreateCocktailState({
     this.ingredients = const [],
     this.submitting = false,
     this.error,
+    this.selectedMethod,
+    this.selectedGlassware,
+    this.selectedIce,
   });
 
   CreateCocktailState copyWith({
@@ -51,6 +57,9 @@ class CreateCocktailState {
         ingredients: ingredients ?? this.ingredients,
         submitting: submitting ?? this.submitting,
         error: error ?? this.error,
+        selectedMethod: selectedMethod,
+        selectedGlassware: selectedGlassware,
+        selectedIce: selectedIce,
       );
 }
 
@@ -58,6 +67,33 @@ class CreateCocktailState {
 class CreateCocktailNotifier extends _$CreateCocktailNotifier {
   @override
   CreateCocktailState build() => const CreateCocktailState();
+
+  void selectMethod(String? v) => state = CreateCocktailState(
+        ingredients: state.ingredients,
+        submitting: state.submitting,
+        error: state.error,
+        selectedMethod: v,
+        selectedGlassware: state.selectedGlassware,
+        selectedIce: state.selectedIce,
+      );
+
+  void selectGlassware(String? v) => state = CreateCocktailState(
+        ingredients: state.ingredients,
+        submitting: state.submitting,
+        error: state.error,
+        selectedMethod: state.selectedMethod,
+        selectedGlassware: v,
+        selectedIce: state.selectedIce,
+      );
+
+  void selectIce(String? v) => state = CreateCocktailState(
+        ingredients: state.ingredients,
+        submitting: state.submitting,
+        error: state.error,
+        selectedMethod: state.selectedMethod,
+        selectedGlassware: state.selectedGlassware,
+        selectedIce: v,
+      );
 
   void addIngredient(Ingredient ingredient) {
     state = state.copyWith(
@@ -91,9 +127,6 @@ class CreateCocktailNotifier extends _$CreateCocktailNotifier {
   Future<bool> submit({
     required String name,
     String? description,
-    String? method,
-    String? glassware,
-    String? ice,
     String? garnish,
     String? prepNotes,
   }) async {
@@ -102,9 +135,9 @@ class CreateCocktailNotifier extends _$CreateCocktailNotifier {
       await CocktailRepository().create(
         name: name,
         description: description,
-        method: method,
-        glassware: glassware,
-        ice: ice,
+        method: state.selectedMethod,
+        glassware: state.selectedGlassware,
+        ice: state.selectedIce,
         garnish: garnish,
         prepNotes: prepNotes,
         ingredientLines: state.ingredients

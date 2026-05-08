@@ -35,6 +35,36 @@ final authRepositoryProvider = AutoDisposeProvider<AuthRepository>.internal(
 );
 
 typedef AuthRepositoryRef = AutoDisposeProviderRef<AuthRepository>;
+String _$loginFormHash() => r'09e0703b055fcad55810e23a8b4bf21ede586269';
+
+/// See also [LoginForm].
+@ProviderFor(LoginForm)
+final loginFormProvider = AutoDisposeNotifierProvider<LoginForm,
+    ({bool loading, String? error})>.internal(
+  LoginForm.new,
+  name: r'loginFormProvider',
+  debugGetCreateSourceHash:
+      const bool.fromEnvironment('dart.vm.product') ? null : _$loginFormHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef _$LoginForm = AutoDisposeNotifier<({bool loading, String? error})>;
+String _$registerFormHash() => r'd3db557756965fc08f611479f4ddbd3af082c0f6';
+
+/// See also [RegisterForm].
+@ProviderFor(RegisterForm)
+final registerFormProvider = AutoDisposeNotifierProvider<RegisterForm,
+    ({bool loading, String? error})>.internal(
+  RegisterForm.new,
+  name: r'registerFormProvider',
+  debugGetCreateSourceHash:
+      const bool.fromEnvironment('dart.vm.product') ? null : _$registerFormHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef _$RegisterForm = AutoDisposeNotifier<({bool loading, String? error})>;
 String _$authNotifierHash() => r'122a1a5c002a65c9e65e8d51b3317813d416fc23';
 
 /// See also [AuthNotifier].

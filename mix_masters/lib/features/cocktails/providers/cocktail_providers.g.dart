@@ -350,5 +350,21 @@ final personalCocktailsProvider = AutoDisposeAsyncNotifierProvider<
 );
 
 typedef _$PersonalCocktails = AutoDisposeAsyncNotifier<List<Cocktail>>;
+String _$ingredientQueryHash() => r'327e311530dae39a50fad842bf0458830fc87858';
+
+/// See also [IngredientQuery].
+@ProviderFor(IngredientQuery)
+final ingredientQueryProvider =
+    AutoDisposeNotifierProvider<IngredientQuery, String>.internal(
+  IngredientQuery.new,
+  name: r'ingredientQueryProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$ingredientQueryHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef _$IngredientQuery = AutoDisposeNotifier<String>;
 // ignore_for_file: type=lint
 // ignore_for_file: subtype_of_sealed_class, invalid_use_of_internal_member, invalid_use_of_visible_for_testing_member

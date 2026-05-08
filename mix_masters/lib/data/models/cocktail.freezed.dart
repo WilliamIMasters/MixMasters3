@@ -29,9 +29,8 @@ mixin _$Cocktail {
   String? get garnish => throw _privateConstructorUsedError;
   String? get prepNotes => throw _privateConstructorUsedError;
   List<String> get tags => throw _privateConstructorUsedError;
-  String? get ownerId => throw _privateConstructorUsedError;
-  String? get orgId => throw _privateConstructorUsedError;
-  String? get collectionId => throw _privateConstructorUsedError;
+  String? get ownerId => throw _privateConstructorUsedError; //String? orgId,
+//String? collectionId,
   List<CocktailIngredient> get ingredients =>
       throw _privateConstructorUsedError;
 
@@ -57,8 +56,6 @@ abstract class $CocktailCopyWith<$Res> {
       String? prepNotes,
       List<String> tags,
       String? ownerId,
-      String? orgId,
-      String? collectionId,
       List<CocktailIngredient> ingredients});
 }
 
@@ -85,8 +82,6 @@ class _$CocktailCopyWithImpl<$Res, $Val extends Cocktail>
     Object? prepNotes = freezed,
     Object? tags = null,
     Object? ownerId = freezed,
-    Object? orgId = freezed,
-    Object? collectionId = freezed,
     Object? ingredients = null,
   }) {
     return _then(_value.copyWith(
@@ -130,14 +125,6 @@ class _$CocktailCopyWithImpl<$Res, $Val extends Cocktail>
           ? _value.ownerId
           : ownerId // ignore: cast_nullable_to_non_nullable
               as String?,
-      orgId: freezed == orgId
-          ? _value.orgId
-          : orgId // ignore: cast_nullable_to_non_nullable
-              as String?,
-      collectionId: freezed == collectionId
-          ? _value.collectionId
-          : collectionId // ignore: cast_nullable_to_non_nullable
-              as String?,
       ingredients: null == ingredients
           ? _value.ingredients
           : ingredients // ignore: cast_nullable_to_non_nullable
@@ -165,8 +152,6 @@ abstract class _$$CocktailImplCopyWith<$Res>
       String? prepNotes,
       List<String> tags,
       String? ownerId,
-      String? orgId,
-      String? collectionId,
       List<CocktailIngredient> ingredients});
 }
 
@@ -191,8 +176,6 @@ class __$$CocktailImplCopyWithImpl<$Res>
     Object? prepNotes = freezed,
     Object? tags = null,
     Object? ownerId = freezed,
-    Object? orgId = freezed,
-    Object? collectionId = freezed,
     Object? ingredients = null,
   }) {
     return _then(_$CocktailImpl(
@@ -236,14 +219,6 @@ class __$$CocktailImplCopyWithImpl<$Res>
           ? _value.ownerId
           : ownerId // ignore: cast_nullable_to_non_nullable
               as String?,
-      orgId: freezed == orgId
-          ? _value.orgId
-          : orgId // ignore: cast_nullable_to_non_nullable
-              as String?,
-      collectionId: freezed == collectionId
-          ? _value.collectionId
-          : collectionId // ignore: cast_nullable_to_non_nullable
-              as String?,
       ingredients: null == ingredients
           ? _value._ingredients
           : ingredients // ignore: cast_nullable_to_non_nullable
@@ -266,8 +241,6 @@ class _$CocktailImpl implements _Cocktail {
       this.prepNotes,
       final List<String> tags = const [],
       this.ownerId,
-      this.orgId,
-      this.collectionId,
       final List<CocktailIngredient> ingredients = const []})
       : _tags = tags,
         _ingredients = ingredients;
@@ -302,11 +275,11 @@ class _$CocktailImpl implements _Cocktail {
 
   @override
   final String? ownerId;
-  @override
-  final String? orgId;
-  @override
-  final String? collectionId;
+//String? orgId,
+//String? collectionId,
   final List<CocktailIngredient> _ingredients;
+//String? orgId,
+//String? collectionId,
   @override
   @JsonKey()
   List<CocktailIngredient> get ingredients {
@@ -317,7 +290,7 @@ class _$CocktailImpl implements _Cocktail {
 
   @override
   String toString() {
-    return 'Cocktail(id: $id, name: $name, description: $description, method: $method, glassware: $glassware, ice: $ice, garnish: $garnish, prepNotes: $prepNotes, tags: $tags, ownerId: $ownerId, orgId: $orgId, collectionId: $collectionId, ingredients: $ingredients)';
+    return 'Cocktail(id: $id, name: $name, description: $description, method: $method, glassware: $glassware, ice: $ice, garnish: $garnish, prepNotes: $prepNotes, tags: $tags, ownerId: $ownerId, ingredients: $ingredients)';
   }
 
   @override
@@ -338,9 +311,6 @@ class _$CocktailImpl implements _Cocktail {
                 other.prepNotes == prepNotes) &&
             const DeepCollectionEquality().equals(other._tags, _tags) &&
             (identical(other.ownerId, ownerId) || other.ownerId == ownerId) &&
-            (identical(other.orgId, orgId) || other.orgId == orgId) &&
-            (identical(other.collectionId, collectionId) ||
-                other.collectionId == collectionId) &&
             const DeepCollectionEquality()
                 .equals(other._ingredients, _ingredients));
   }
@@ -359,8 +329,6 @@ class _$CocktailImpl implements _Cocktail {
       prepNotes,
       const DeepCollectionEquality().hash(_tags),
       ownerId,
-      orgId,
-      collectionId,
       const DeepCollectionEquality().hash(_ingredients));
 
   @JsonKey(ignore: true)
@@ -389,8 +357,6 @@ abstract class _Cocktail implements Cocktail {
       final String? prepNotes,
       final List<String> tags,
       final String? ownerId,
-      final String? orgId,
-      final String? collectionId,
       final List<CocktailIngredient> ingredients}) = _$CocktailImpl;
 
   factory _Cocktail.fromJson(Map<String, dynamic> json) =
@@ -416,11 +382,8 @@ abstract class _Cocktail implements Cocktail {
   List<String> get tags;
   @override
   String? get ownerId;
-  @override
-  String? get orgId;
-  @override
-  String? get collectionId;
-  @override
+  @override //String? orgId,
+//String? collectionId,
   List<CocktailIngredient> get ingredients;
   @override
   @JsonKey(ignore: true)

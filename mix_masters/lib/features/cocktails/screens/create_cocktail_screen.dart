@@ -20,17 +20,12 @@ class CreateCocktailScreen extends ConsumerStatefulWidget {
       _CreateCocktailScreenState();
 }
 
-class _CreateCocktailScreenState
-    extends ConsumerState<CreateCocktailScreen> {
+class _CreateCocktailScreenState extends ConsumerState<CreateCocktailScreen> {
   final _nameController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _garnishController = TextEditingController();
   final _prepNotesController = TextEditingController();
   final _ingredientSearchController = TextEditingController();
-
-  String? _selectedMethod;
-  String? _selectedGlassware;
-  String? _selectedIce;
 
   @override
   void dispose() {
@@ -51,9 +46,6 @@ class _CreateCocktailScreenState
           description: _descriptionController.text.trim().isEmpty
               ? null
               : _descriptionController.text.trim(),
-          method: _selectedMethod,
-          glassware: _selectedGlassware,
-          ice: _selectedIce,
           garnish: _garnishController.text.trim().isEmpty
               ? null
               : _garnishController.text.trim(),
@@ -71,6 +63,7 @@ class _CreateCocktailScreenState
   @override
   Widget build(BuildContext context) {
     final formState = ref.watch(createCocktailNotifierProvider);
+    final notifier = ref.read(createCocktailNotifierProvider.notifier);
 
     return Scaffold(
       appBar: AppBar(
@@ -115,37 +108,34 @@ class _CreateCocktailScreenState
           _SectionLabel('Method'),
           _ChipSelector(
             options: _methods,
-            selected: _selectedMethod,
-            onSelected: (v) => setState(() => _selectedMethod = v),
+            selected: formState.selectedMethod,
+            onSelected: notifier.selectMethod,
           ),
           const SizedBox(height: 16),
           _SectionLabel('Glassware'),
           _ChipSelector(
             options: _glassware,
-            selected: _selectedGlassware,
-            onSelected: (v) => setState(() => _selectedGlassware = v),
+            selected: formState.selectedGlassware,
+            onSelected: notifier.selectGlassware,
           ),
           const SizedBox(height: 16),
           _SectionLabel('Ice'),
           _ChipSelector(
             options: _iceOptions,
-            selected: _selectedIce,
-            onSelected: (v) => setState(() => _selectedIce = v),
+            selected: formState.selectedIce,
+            onSelected: notifier.selectIce,
           ),
           const SizedBox(height: 24),
           _SectionLabel('Ingredients'),
           const SizedBox(height: 8),
-          _IngredientSearch(
-              searchController: _ingredientSearchController),
+          _IngredientSearch(searchController: _ingredientSearchController),
           const SizedBox(height: 8),
           if (formState.ingredients.isNotEmpty)
             ReorderableListView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: formState.ingredients.length,
-              onReorder: (o, n) => ref
-                  .read(createCocktailNotifierProvider.notifier)
-                  .reorderIngredients(o, n),
+              onReorder: (o, n) => notifier.reorderIngredients(o, n),
               itemBuilder: (_, i) {
                 final line = formState.ingredients[i];
                 return _IngredientLineEditor(
@@ -184,34 +174,27 @@ class _CreateCocktailScreenState
   }
 }
 
-class _IngredientSearch extends ConsumerStatefulWidget {
+class _IngredientSearch extends ConsumerWidget {
   final TextEditingController searchController;
   const _IngredientSearch({required this.searchController});
 
   @override
-  ConsumerState<_IngredientSearch> createState() =>
-      _IngredientSearchState();
-}
-
-class _IngredientSearchState extends ConsumerState<_IngredientSearch> {
-  String _query = '';
-
-  @override
-  Widget build(BuildContext context) {
-    final resultsAsync = ref.watch(ingredientSearchProvider(_query));
+  Widget build(BuildContext context, WidgetRef ref) {
+    final query = ref.watch(ingredientQueryProvider);
+    final resultsAsync = ref.watch(ingredientSearchProvider(query));
 
     return Column(
       children: [
         TextField(
-          controller: widget.searchController,
+          controller: searchController,
           decoration: const InputDecoration(
             labelText: 'Add ingredient',
             border: OutlineInputBorder(),
             prefixIcon: Icon(Icons.search),
           ),
-          onChanged: (v) => setState(() => _query = v),
+          onChanged: (v) => ref.read(ingredientQueryProvider.notifier).update(v),
         ),
-        if (_query.isNotEmpty)
+        if (query.isNotEmpty)
           resultsAsync.when(
             loading: () => const LinearProgressIndicator(),
             error: (_, __) => const SizedBox.shrink(),
@@ -238,8 +221,10 @@ class _IngredientSearchState extends ConsumerState<_IngredientSearch> {
                                     .read(createCocktailNotifierProvider
                                         .notifier)
                                     .addIngredient(ingredient);
-                                widget.searchController.clear();
-                                setState(() => _query = '');
+                                searchController.clear();
+                                ref
+                                    .read(ingredientQueryProvider.notifier)
+                                    .clear();
                               },
                             ),
                           )

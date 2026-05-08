@@ -8,6 +8,24 @@ part 'auth_providers.g.dart';
 AuthService authService(AuthServiceRef ref) => AuthService();
 
 @riverpod
+class LoginForm extends _$LoginForm {
+  @override
+  ({bool loading, String? error}) build() => (loading: false, error: null);
+
+  void setLoading() => state = (loading: true, error: null);
+  void setError(String? error) => state = (loading: false, error: error);
+}
+
+@riverpod
+class RegisterForm extends _$RegisterForm {
+  @override
+  ({bool loading, String? error}) build() => (loading: false, error: null);
+
+  void setLoading() => state = (loading: true, error: null);
+  void setError(String? error) => state = (loading: false, error: error);
+}
+
+@riverpod
 AuthRepository authRepository(AuthRepositoryRef ref) =>
     AuthRepository(ref.watch(authServiceProvider));
 

@@ -60,14 +60,6 @@ class CocktailDetailScreen extends ConsumerWidget {
                                         color: Colors.black54)),
                               ),
                             Expanded(child: Text(ci.ingredient.name)),
-                            if (ci.notes != null)
-                              Text(
-                                ci.notes!,
-                                style: const TextStyle(
-                                  color: Colors.black45,
-                                  fontStyle: FontStyle.italic,
-                                ),
-                              ),
                           ],
                         ),
                       ),

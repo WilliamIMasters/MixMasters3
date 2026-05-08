@@ -27,7 +27,6 @@ mixin _$CocktailIngredient {
   double? get qty => throw _privateConstructorUsedError;
   String? get unit => throw _privateConstructorUsedError;
   int get orderIndex => throw _privateConstructorUsedError;
-  String? get notes => throw _privateConstructorUsedError;
 
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
   @JsonKey(ignore: true)
@@ -48,8 +47,7 @@ abstract class $CocktailIngredientCopyWith<$Res> {
       Ingredient ingredient,
       double? qty,
       String? unit,
-      int orderIndex,
-      String? notes});
+      int orderIndex});
 
   $IngredientCopyWith<$Res> get ingredient;
 }
@@ -73,7 +71,6 @@ class _$CocktailIngredientCopyWithImpl<$Res, $Val extends CocktailIngredient>
     Object? qty = freezed,
     Object? unit = freezed,
     Object? orderIndex = null,
-    Object? notes = freezed,
   }) {
     return _then(_value.copyWith(
       id: null == id
@@ -100,10 +97,6 @@ class _$CocktailIngredientCopyWithImpl<$Res, $Val extends CocktailIngredient>
           ? _value.orderIndex
           : orderIndex // ignore: cast_nullable_to_non_nullable
               as int,
-      notes: freezed == notes
-          ? _value.notes
-          : notes // ignore: cast_nullable_to_non_nullable
-              as String?,
     ) as $Val);
   }
 
@@ -131,8 +124,7 @@ abstract class _$$CocktailIngredientImplCopyWith<$Res>
       Ingredient ingredient,
       double? qty,
       String? unit,
-      int orderIndex,
-      String? notes});
+      int orderIndex});
 
   @override
   $IngredientCopyWith<$Res> get ingredient;
@@ -155,7 +147,6 @@ class __$$CocktailIngredientImplCopyWithImpl<$Res>
     Object? qty = freezed,
     Object? unit = freezed,
     Object? orderIndex = null,
-    Object? notes = freezed,
   }) {
     return _then(_$CocktailIngredientImpl(
       id: null == id
@@ -182,10 +173,6 @@ class __$$CocktailIngredientImplCopyWithImpl<$Res>
           ? _value.orderIndex
           : orderIndex // ignore: cast_nullable_to_non_nullable
               as int,
-      notes: freezed == notes
-          ? _value.notes
-          : notes // ignore: cast_nullable_to_non_nullable
-              as String?,
     ));
   }
 }
@@ -200,8 +187,7 @@ class _$CocktailIngredientImpl implements _CocktailIngredient {
       required this.ingredient,
       this.qty,
       this.unit,
-      required this.orderIndex,
-      this.notes});
+      required this.orderIndex});
 
   factory _$CocktailIngredientImpl.fromJson(Map<String, dynamic> json) =>
       _$$CocktailIngredientImplFromJson(json);
@@ -219,12 +205,10 @@ class _$CocktailIngredientImpl implements _CocktailIngredient {
   final String? unit;
   @override
   final int orderIndex;
-  @override
-  final String? notes;
 
   @override
   String toString() {
-    return 'CocktailIngredient(id: $id, cocktailId: $cocktailId, ingredient: $ingredient, qty: $qty, unit: $unit, orderIndex: $orderIndex, notes: $notes)';
+    return 'CocktailIngredient(id: $id, cocktailId: $cocktailId, ingredient: $ingredient, qty: $qty, unit: $unit, orderIndex: $orderIndex)';
   }
 
   @override
@@ -240,14 +224,13 @@ class _$CocktailIngredientImpl implements _CocktailIngredient {
             (identical(other.qty, qty) || other.qty == qty) &&
             (identical(other.unit, unit) || other.unit == unit) &&
             (identical(other.orderIndex, orderIndex) ||
-                other.orderIndex == orderIndex) &&
-            (identical(other.notes, notes) || other.notes == notes));
+                other.orderIndex == orderIndex));
   }
 
   @JsonKey(ignore: true)
   @override
   int get hashCode => Object.hash(
-      runtimeType, id, cocktailId, ingredient, qty, unit, orderIndex, notes);
+      runtimeType, id, cocktailId, ingredient, qty, unit, orderIndex);
 
   @JsonKey(ignore: true)
   @override
@@ -272,8 +255,7 @@ abstract class _CocktailIngredient implements CocktailIngredient {
       required final Ingredient ingredient,
       final double? qty,
       final String? unit,
-      required final int orderIndex,
-      final String? notes}) = _$CocktailIngredientImpl;
+      required final int orderIndex}) = _$CocktailIngredientImpl;
 
   factory _CocktailIngredient.fromJson(Map<String, dynamic> json) =
       _$CocktailIngredientImpl.fromJson;
@@ -291,8 +273,6 @@ abstract class _CocktailIngredient implements CocktailIngredient {
   String? get unit;
   @override
   int get orderIndex;
-  @override
-  String? get notes;
   @override
   @JsonKey(ignore: true)
   _$$CocktailIngredientImplCopyWith<_$CocktailIngredientImpl> get copyWith =>

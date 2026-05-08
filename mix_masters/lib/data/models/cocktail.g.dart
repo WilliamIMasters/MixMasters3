@@ -20,8 +20,6 @@ _$CocktailImpl _$$CocktailImplFromJson(Map<String, dynamic> json) =>
           (json['tags'] as List<dynamic>?)?.map((e) => e as String).toList() ??
               const [],
       ownerId: json['ownerId'] as String?,
-      orgId: json['orgId'] as String?,
-      collectionId: json['collectionId'] as String?,
       ingredients: (json['ingredients'] as List<dynamic>?)
               ?.map(
                   (e) => CocktailIngredient.fromJson(e as Map<String, dynamic>))
@@ -41,7 +39,5 @@ Map<String, dynamic> _$$CocktailImplToJson(_$CocktailImpl instance) =>
       'prepNotes': instance.prepNotes,
       'tags': instance.tags,
       'ownerId': instance.ownerId,
-      'orgId': instance.orgId,
-      'collectionId': instance.collectionId,
       'ingredients': instance.ingredients,
     };

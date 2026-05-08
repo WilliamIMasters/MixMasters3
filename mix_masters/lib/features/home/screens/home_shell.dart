@@ -1,17 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../library/screens/library_screen.dart';
 import '../../account/screens/account_screen.dart';
 
-class HomeShell extends ConsumerStatefulWidget {
-  const HomeShell({super.key});
+part 'home_shell.g.dart';
 
+@riverpod
+class HomeTabIndex extends _$HomeTabIndex {
   @override
-  ConsumerState<HomeShell> createState() => _HomeShellState();
+  int build() => 0;
+
+  void select(int i) => state = i;
 }
 
-class _HomeShellState extends ConsumerState<HomeShell> {
-  int _selectedIndex = 0;
+class HomeShell extends ConsumerWidget {
+  const HomeShell({super.key});
 
   static const _screens = [
     LibraryScreen(),
@@ -19,15 +23,18 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   ];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final index = ref.watch(homeTabIndexProvider);
+
     return Scaffold(
       body: IndexedStack(
-        index: _selectedIndex,
+        index: index,
         children: _screens,
       ),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: (i) => setState(() => _selectedIndex = i),
+        selectedIndex: index,
+        onDestinationSelected: (i) =>
+            ref.read(homeTabIndexProvider.notifier).select(i),
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.local_bar_outlined),

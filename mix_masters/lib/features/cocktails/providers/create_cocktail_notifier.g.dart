@@ -7,7 +7,7 @@ part of 'create_cocktail_notifier.dart';
 // **************************************************************************
 
 String _$createCocktailNotifierHash() =>
-    r'fa4c8a825ca41e1493b7f524e90d2de2049b80b9';
+    r'cab68a15b38239709c1e60bd2c410fcf0d469403';
 
 /// See also [CreateCocktailNotifier].
 @ProviderFor(CreateCocktailNotifier)

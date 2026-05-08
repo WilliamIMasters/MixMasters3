@@ -13,8 +13,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _emailController = TextEditingController();
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
-  bool _loading = false;
-  String? _error;
 
   @override
   void dispose() {
@@ -25,7 +23,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   }
 
   Future<void> _submit() async {
-    setState(() { _loading = true; _error = null; });
+    ref.read(registerFormProvider.notifier).setLoading();
     final result = await ref.read(authNotifierProvider.notifier).register(
       email: _emailController.text.trim(),
       username: _usernameController.text.trim(),
@@ -33,13 +31,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     );
     if (!mounted) return;
     if (!result.success) {
-      setState(() { _loading = false; _error = result.error; });
+      ref.read(registerFormProvider.notifier).setError(result.error);
     }
     // On success, the router redirect handles navigation automatically
   }
 
   @override
   Widget build(BuildContext context) {
+    final formState = ref.watch(registerFormProvider);
+
     return Scaffold(
       appBar: AppBar(title: const Text('Register')),
       body: Padding(
@@ -63,12 +63,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               decoration: const InputDecoration(labelText: 'Password'),
               obscureText: true,
             ),
-            if (_error != null) ...[
+            if (formState.error != null) ...[
               const SizedBox(height: 12),
-              Text(_error!, style: const TextStyle(color: Colors.red)),
+              Text(formState.error!, style: const TextStyle(color: Colors.red)),
             ],
             const SizedBox(height: 24),
-            _loading
+            formState.loading
                 ? const CircularProgressIndicator()
                 : ElevatedButton(
                     onPressed: _submit,

@@ -12,8 +12,6 @@ class LoginScreen extends ConsumerStatefulWidget {
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  bool _loading = false;
-  String? _error;
 
   @override
   void dispose() {
@@ -23,20 +21,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _submit() async {
-    setState(() { _loading = true; _error = null; });
+    ref.read(loginFormProvider.notifier).setLoading();
     final result = await ref.read(authNotifierProvider.notifier).login(
       email: _emailController.text.trim(),
       password: _passwordController.text,
     );
     if (!mounted) return;
     if (!result.success) {
-      setState(() { _loading = false; _error = result.error; });
+      ref.read(loginFormProvider.notifier).setError(result.error);
     }
     // On success, the router redirect handles navigation automatically
   }
 
   @override
   Widget build(BuildContext context) {
+    final formState = ref.watch(loginFormProvider);
+
     return Scaffold(
       appBar: AppBar(title: const Text('Sign In')),
       body: Padding(
@@ -55,12 +55,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               decoration: const InputDecoration(labelText: 'Password'),
               obscureText: true,
             ),
-            if (_error != null) ...[
+            if (formState.error != null) ...[
               const SizedBox(height: 12),
-              Text(_error!, style: const TextStyle(color: Colors.red)),
+              Text(formState.error!, style: const TextStyle(color: Colors.red)),
             ],
             const SizedBox(height: 24),
-            _loading
+            formState.loading
                 ? const CircularProgressIndicator()
                 : ElevatedButton(
                     onPressed: _submit,
