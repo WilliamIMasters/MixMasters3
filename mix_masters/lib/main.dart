@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mix_masters/data/services/hive_service.dart';
 import 'data/services/pocketbase_service.dart';
 import 'core/router/app_router.dart';
+import 'core/theme/mix_masters_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -18,7 +19,10 @@ class App extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
     return MaterialApp.router(
-      title: 'Cocktail Spec',
+      title: 'MixMasters',
+      theme: MixMastersTheme.dark(),
+      darkTheme: MixMastersTheme.dark(),
+      themeMode: ThemeMode.dark,
       routerConfig: router,
     );
   }
