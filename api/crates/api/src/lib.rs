@@ -7,6 +7,7 @@ pub mod authz;
 pub mod cocktails;
 pub mod collections;
 pub mod error;
+pub mod ingredients;
 pub mod openapi;
 pub mod orgs;
 
@@ -25,6 +26,7 @@ pub fn app(state: AppState) -> Router {
         .nest("/orgs", orgs::router())
         .nest("/collections", collections::router())
         .nest("/cocktails", cocktails::router())
+        .nest("/ingredients", ingredients::router())
         .layer(CorsLayer::permissive())
         .with_state(state)
 }

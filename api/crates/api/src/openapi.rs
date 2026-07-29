@@ -4,7 +4,7 @@ use utoipa::{
     Modify, OpenApi,
 };
 
-use crate::{auth, cocktails, collections, error::ErrorResponse, orgs};
+use crate::{auth, cocktails, collections, error::ErrorResponse, ingredients, orgs};
 
 struct SecurityAddon;
 
@@ -50,6 +50,7 @@ impl Modify for SecurityAddon {
         cocktails::handlers::update_cocktail,
         cocktails::handlers::delete_cocktail,
         cocktails::handlers::search_cocktails,
+        ingredients::handlers::list_ingredients,
     ),
     components(schemas(
         ErrorResponse,
@@ -75,12 +76,14 @@ impl Modify for SecurityAddon {
         cocktails::handlers::UpdateCocktailRequest,
         cocktails::handlers::CocktailResponse,
         cocktails::handlers::SearchResponse,
+        ingredients::handlers::IngredientResponse,
     )),
     tags(
         (name = "auth", description = "Registration, login, token refresh/revocation"),
         (name = "orgs", description = "Orgs, membership, and org-scoped collections"),
         (name = "collections", description = "Standalone collection view/update/delete"),
         (name = "cocktails", description = "Cocktail CRUD and hierarchy-aware search"),
+        (name = "ingredients", description = "Read-only ingredient catalog (admin/seeder-managed)"),
     ),
     modifiers(&SecurityAddon)
 )]

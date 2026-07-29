@@ -17,6 +17,20 @@ pub struct Ingredient {
     pub description: Option<String>,
 }
 
+/// Full flat catalog, ordered by name. Read-only for all callers (ingredients
+/// are admin/seeder-managed only) -- no filtering/pagination here since the
+/// frontend caches this whole list in Dexie for instant autocomplete rather
+/// than issuing per-keystroke queries.
+pub async fn list_all(pool: &DbPool) -> Result<Vec<Ingredient>, DbError> {
+    sqlx::query_as!(
+        Ingredient,
+        "SELECT id, name, parent_id, category, description FROM ingredients ORDER BY name",
+    )
+    .fetch_all(pool)
+    .await
+    .map_err(DbError::Sqlx)
+}
+
 /// Seeder-only: idempotent upsert keyed on `name` (the natural key for this
 /// admin/seeder-managed-only table -- there is no user-facing endpoint that
 /// could ever create a conflicting row).
