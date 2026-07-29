@@ -26,6 +26,15 @@ WORKDIR /app
 COPY --from=builder /app/target/release/seeder /usr/local/bin/seeder
 CMD ["seeder"]
 
+# --- migrate runtime image (one-off schema migration, reached via target: migrate) ---
+FROM debian:bookworm-slim AS migrate
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates libssl3 \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY --from=builder /app/target/release/migrate /usr/local/bin/migrate
+CMD ["migrate"]
+
 # --- api runtime image (default final stage, no --target needed) ---
 FROM debian:bookworm-slim AS api
 RUN apt-get update \

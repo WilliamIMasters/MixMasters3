@@ -1,0 +1,18 @@
+[package]
+name = "migrate"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "migrate"
+path = "src/main.rs"
+
+[dependencies]
+db = { path = "../db" }
+sqlx.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+dotenvy.workspace = true
+anyhow.workspace = true

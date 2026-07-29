@@ -1,8 +1,10 @@
 use sqlx::postgres::{PgPool, PgPoolOptions};
 
+pub mod seed_constants;
+
 pub type DbPool = PgPool;
 
-/// Establishes the Postgres connection pool. Real query modules land in milestone 1.
+/// Establishes the Postgres connection pool. Real query modules land in milestone 3.
 pub async fn connect(database_url: &str) -> Result<DbPool, sqlx::Error> {
     PgPoolOptions::new()
         .max_connections(5)
