@@ -1,10 +1,13 @@
 use sqlx::postgres::{PgPool, PgPoolOptions};
 
+pub mod error;
 pub mod seed_constants;
+pub mod sessions;
+pub mod users;
 
 pub type DbPool = PgPool;
 
-/// Establishes the Postgres connection pool. Real query modules land in milestone 3.
+/// Establishes the Postgres connection pool.
 pub async fn connect(database_url: &str) -> Result<DbPool, sqlx::Error> {
     PgPoolOptions::new()
         .max_connections(5)
@@ -12,7 +15,11 @@ pub async fn connect(database_url: &str) -> Result<DbPool, sqlx::Error> {
         .await
 }
 
-/// Establishes the Redis client. Session/cache usage lands in milestones 2/5.
-pub fn connect_redis(redis_url: &str) -> Result<redis::Client, redis::RedisError> {
-    redis::Client::open(redis_url)
+/// Establishes an auto-reconnecting Redis connection, suitable for sharing
+/// (cheaply `Clone`) across request handlers via app state.
+pub async fn connect_redis(
+    redis_url: &str,
+) -> Result<redis::aio::ConnectionManager, redis::RedisError> {
+    let client = redis::Client::open(redis_url)?;
+    client.get_connection_manager().await
 }

@@ -16,3 +16,7 @@ thiserror.workspace = true
 tracing.workspace = true
 serde.workspace = true
 redis.workspace = true
+rand.workspace = true
+sha2.workspace = true
+hex.workspace = true
+rust_decimal.workspace = true
