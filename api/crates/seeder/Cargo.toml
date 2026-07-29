@@ -1,0 +1,17 @@
+[package]
+name = "seeder"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "seeder"
+path = "src/main.rs"
+
+[dependencies]
+db = { path = "../db" }
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+dotenvy.workspace = true
+anyhow.workspace = true
