@@ -3,6 +3,7 @@ use sqlx::postgres::{PgPool, PgPoolOptions};
 pub mod collections;
 pub mod cocktails;
 pub mod error;
+pub mod ingredients;
 pub mod org_members;
 pub mod orgs;
 pub mod pagination;

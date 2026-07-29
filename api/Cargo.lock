@@ -2176,9 +2176,14 @@ dependencies = [
  "anyhow",
  "db",
  "dotenvy",
+ "rust_decimal",
+ "sqlx",
+ "testcontainers",
+ "testcontainers-modules",
  "tokio",
  "tracing",
  "tracing-subscriber",
+ "uuid",
 ]
 
 [[package]]

@@ -148,6 +148,27 @@ pub async fn find_by_id(pool: &DbPool, id: Uuid) -> Result<Option<Cocktail>, DbE
     .map_err(DbError::Sqlx)
 }
 
+/// Seeder-only natural-key lookup: finds a cocktail by (org_id, name), used
+/// to decide whether to insert or update a classic spec on each seeder run.
+pub async fn find_by_org_and_name(
+    pool: &DbPool,
+    org_id: Uuid,
+    name: &str,
+) -> Result<Option<Cocktail>, DbError> {
+    sqlx::query_as!(
+        Cocktail,
+        r#"
+        SELECT id, name, description, method, glassware, ice, garnish, prep_notes, tags, owner_id, org_id, collection_id, created_at, updated_at
+        FROM cocktails WHERE org_id = $1 AND name = $2
+        "#,
+        org_id,
+        name,
+    )
+    .fetch_optional(pool)
+    .await
+    .map_err(DbError::Sqlx)
+}
+
 pub async fn list_ingredients(
     pool: &DbPool,
     cocktail_id: Uuid,

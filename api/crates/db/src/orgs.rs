@@ -56,6 +56,33 @@ pub async fn create(
     .map_err(DbError::Sqlx)
 }
 
+/// Seeder-only: upserts the one system org at its fixed id. `org_type`,
+/// `invite_code` (always NULL), and `created_by` (always NULL) never change
+/// after the first insert -- only `name`/`description` are refreshed on
+/// subsequent runs. Nothing in the `api` crate calls this.
+pub async fn upsert_system_org(
+    pool: &DbPool,
+    id: Uuid,
+    name: &str,
+    description: Option<&str>,
+) -> Result<Org, DbError> {
+    sqlx::query_as!(
+        Org,
+        r#"
+        INSERT INTO orgs (id, name, description, org_type, created_by, invite_code)
+        VALUES ($1, $2, $3, 'system', NULL, NULL)
+        ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description
+        RETURNING id, name, description, org_type, created_by, invite_code, created_at
+        "#,
+        id,
+        name,
+        description,
+    )
+    .fetch_one(pool)
+    .await
+    .map_err(DbError::Sqlx)
+}
+
 pub async fn find_by_id(pool: &DbPool, id: Uuid) -> Result<Option<Org>, DbError> {
     sqlx::query_as!(
         Org,

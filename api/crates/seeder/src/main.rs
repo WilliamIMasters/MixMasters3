@@ -8,9 +8,9 @@ async fn main() -> anyhow::Result<()> {
         .init();
 
     let database_url = std::env::var("DATABASE_URL").expect("DATABASE_URL must be set");
-    let _pool = db::connect(&database_url).await?;
+    let pool = db::connect(&database_url).await?;
 
-    tracing::info!("seeding not yet implemented — Mix Masters Classics provisioning lands in milestone 4");
+    seeder::seed(&pool).await?;
 
     Ok(())
 }
