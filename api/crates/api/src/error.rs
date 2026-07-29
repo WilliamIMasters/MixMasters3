@@ -9,6 +9,7 @@ use serde_json::json;
 #[derive(Debug)]
 pub enum ApiError {
     Unauthorized,
+    Forbidden,
     Validation(String),
     Conflict(String),
     NotFound,
@@ -20,6 +21,7 @@ impl From<DbError> for ApiError {
         match err {
             DbError::NotFound => ApiError::NotFound,
             DbError::Conflict(msg) => ApiError::Conflict(msg),
+            DbError::Validation(msg) => ApiError::Validation(msg),
             DbError::Sqlx(e) => {
                 tracing::error!(error = %e, "unexpected database error");
                 ApiError::Internal
@@ -36,6 +38,7 @@ impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         let (status, message) = match self {
             ApiError::Unauthorized => (StatusCode::UNAUTHORIZED, "invalid credentials".to_string()),
+            ApiError::Forbidden => (StatusCode::FORBIDDEN, "forbidden".to_string()),
             ApiError::Validation(msg) => (StatusCode::BAD_REQUEST, msg),
             ApiError::Conflict(msg) => (StatusCode::CONFLICT, msg),
             ApiError::NotFound => (StatusCode::NOT_FOUND, "not found".to_string()),

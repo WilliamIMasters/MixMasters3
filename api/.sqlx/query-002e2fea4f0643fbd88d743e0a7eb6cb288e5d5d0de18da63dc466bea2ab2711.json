@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM cocktail_ingredients WHERE cocktail_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "002e2fea4f0643fbd88d743e0a7eb6cb288e5d5d0de18da63dc466bea2ab2711"
+}
