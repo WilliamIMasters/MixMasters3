@@ -78,7 +78,10 @@ async fn seed_cocktail(
 /// Idempotently provisions the Mix Masters Classics system org, its
 /// ingredient tree, and its starter set of classic cocktails. Safe to call
 /// repeatedly -- every write is a find-by-natural-key upsert.
-pub async fn seed(pool: &db::DbPool) -> anyhow::Result<()> {
+pub async fn seed(
+    pool: &db::DbPool,
+    redis: &mut redis::aio::ConnectionManager,
+) -> anyhow::Result<()> {
     let org = db::orgs::upsert_system_org(
         pool,
         db::seed_constants::MIX_MASTERS_CLASSICS_ORG_ID,
@@ -88,6 +91,9 @@ pub async fn seed(pool: &db::DbPool) -> anyhow::Result<()> {
     .await?;
 
     let ingredient_ids = seed_ingredient_tree(pool, data::INGREDIENT_TREE).await?;
+    // The ingredient tree just (re)changed -- flush the hierarchy-resolution
+    // cache once, rather than per individual upsert (see db::ingredients).
+    db::ingredients::invalidate_descendant_cache(redis).await?;
 
     for cocktail in data::CLASSIC_COCKTAILS {
         seed_cocktail(pool, org.id, &ingredient_ids, cocktail).await?;

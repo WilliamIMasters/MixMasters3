@@ -1,12 +1,15 @@
 pub mod handlers;
 
-use axum::{routing::{get, post}, Router};
+use axum::{routing::get, Router};
 
 use crate::AppState;
 
 pub fn router() -> Router<AppState> {
     Router::new()
-        .route("/", post(handlers::create_cocktail))
+        .route(
+            "/",
+            get(handlers::search_cocktails).post(handlers::create_cocktail),
+        )
         .route(
             "/{id}",
             get(handlers::get_cocktail)

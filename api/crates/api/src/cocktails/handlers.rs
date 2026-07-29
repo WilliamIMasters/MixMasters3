@@ -1,4 +1,6 @@
-use axum::{extract::{Path, State}, http::StatusCode, Json};
+use std::collections::HashSet;
+
+use axum::{extract::{Path, Query, State}, http::StatusCode, Json};
 use chrono::{DateTime, Utc};
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
@@ -253,6 +255,141 @@ pub async fn update_cocktail(
     let (cocktail, ingredient_rows) =
         db::cocktails::update(&state.db_pool, id, &fields, ingredients.as_deref()).await?;
     Ok(Json(to_response(cocktail, ingredient_rows)))
+}
+
+#[derive(Deserialize)]
+pub struct SearchQuery {
+    pub scope: String,
+    pub org_id: Option<Uuid>,
+    pub name: Option<String>,
+    pub glassware: Option<String>,
+    pub method: Option<String>,
+    pub tag: Option<String>,
+    pub ingredient: Option<Uuid>,
+    pub must_include: Option<String>,
+    pub can_include: Option<String>,
+    pub page: Option<i64>,
+}
+
+#[derive(Serialize)]
+pub struct SearchResponse {
+    pub items: Vec<CocktailResponse>,
+    pub page: i64,
+}
+
+/// Comma-separated `?must_include=id1,id2` / `?can_include=id1,id2` -- axum's
+/// `Query` extractor can't deserialize `Vec<Uuid>` from either repeated keys
+/// or a comma-joined string without a custom deserializer, so this is parsed
+/// by hand instead.
+fn parse_uuid_list(raw: &Option<String>) -> Result<Option<Vec<Uuid>>, ApiError> {
+    match raw {
+        None => Ok(None),
+        Some(s) if s.trim().is_empty() => Ok(None),
+        Some(s) => {
+            let ids = s
+                .split(',')
+                .map(|part| part.trim().parse::<Uuid>())
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(|_| ApiError::Validation("invalid uuid in list".into()))?;
+            Ok(Some(ids))
+        }
+    }
+}
+
+pub async fn search_cocktails(
+    State(state): State<AppState>,
+    claims: JwtClaims,
+    Query(query): Query<SearchQuery>,
+) -> Result<Json<SearchResponse>, ApiError> {
+    let page = query.page.unwrap_or(1);
+    let mut redis = state.redis.clone();
+
+    let scope = match query.scope.as_str() {
+        "mine" => db::cocktails::SearchScope::Mine { owner_id: claims.sub },
+        "org" => {
+            let org_id = query
+                .org_id
+                .ok_or_else(|| ApiError::Validation("org_id is required for scope=org".into()))?;
+            let org = db::orgs::find_by_id(&state.db_pool, org_id)
+                .await?
+                .ok_or(ApiError::NotFound)?;
+            // Org Specs explicitly excludes the system org (product-requirements.md) --
+            // distinct from require_org_read_access's "system org always readable"
+            // rule, which is still correct for the single-cocktail GET endpoint.
+            if org.is_system() {
+                return Err(ApiError::Forbidden);
+            }
+            authz::require_org_read_access(&state.db_pool, org_id, claims.sub).await?;
+            db::cocktails::SearchScope::Org { org_id }
+        }
+        "all" => {
+            let mut org_ids = db::org_members::list_org_ids_for_user(&state.db_pool, claims.sub).await?;
+            org_ids.push(db::seed_constants::MIX_MASTERS_CLASSICS_ORG_ID);
+            db::cocktails::SearchScope::All {
+                owner_id: claims.sub,
+                org_ids,
+            }
+        }
+        _ => return Err(ApiError::Validation("scope must be one of: mine, org, all".into())),
+    };
+
+    let ingredient_ids = match query.ingredient {
+        Some(id) => Some(db::ingredients::resolve_descendants(&state.db_pool, &mut redis, id).await?),
+        None => None,
+    };
+
+    let must_include_cocktail_ids = match parse_uuid_list(&query.must_include)? {
+        Some(ids) if !ids.is_empty() => {
+            let mut intersected: Option<HashSet<Uuid>> = None;
+            for ingredient_id in ids {
+                let descendants =
+                    db::ingredients::resolve_descendants(&state.db_pool, &mut redis, ingredient_id).await?;
+                let matching: HashSet<Uuid> = db::cocktails::ids_with_ingredient_in(&state.db_pool, &descendants)
+                    .await?
+                    .into_iter()
+                    .collect();
+                intersected = Some(match intersected {
+                    None => matching,
+                    Some(existing) => existing.intersection(&matching).copied().collect(),
+                });
+            }
+            Some(intersected.unwrap_or_default().into_iter().collect::<Vec<_>>())
+        }
+        _ => None,
+    };
+
+    let can_include_ids = match parse_uuid_list(&query.can_include)? {
+        Some(ids) if !ids.is_empty() => {
+            let mut union: HashSet<Uuid> = HashSet::new();
+            for ingredient_id in ids {
+                let descendants =
+                    db::ingredients::resolve_descendants(&state.db_pool, &mut redis, ingredient_id).await?;
+                union.extend(descendants);
+            }
+            Some(union.into_iter().collect::<Vec<_>>())
+        }
+        _ => None,
+    };
+
+    let filters = db::cocktails::SearchFilters {
+        name: query.name,
+        glassware: query.glassware,
+        method: query.method,
+        tag: query.tag,
+        ingredient_ids,
+        must_include_cocktail_ids,
+        can_include_ids,
+    };
+
+    let cocktails = db::cocktails::search(&state.db_pool, scope, &filters, page).await?;
+
+    let mut items = Vec::with_capacity(cocktails.len());
+    for cocktail in cocktails {
+        let ingredients = db::cocktails::list_ingredients(&state.db_pool, cocktail.id).await?;
+        items.push(to_response(cocktail, ingredients));
+    }
+
+    Ok(Json(SearchResponse { items, page }))
 }
 
 pub async fn delete_cocktail(

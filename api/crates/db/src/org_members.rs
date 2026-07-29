@@ -76,6 +76,16 @@ pub async fn list_by_org(pool: &DbPool, org_id: Uuid, page: i64) -> Result<Vec<O
     .map_err(DbError::Sqlx)
 }
 
+/// All org ids the user is a member of, standard orgs only (system orgs
+/// never have `org_members` rows, so this needs no filtering for that).
+/// Used to build the "All" search scope's `org_id = ANY(...)` list.
+pub async fn list_org_ids_for_user(pool: &DbPool, user_id: Uuid) -> Result<Vec<Uuid>, DbError> {
+    sqlx::query_scalar!("SELECT org_id FROM org_members WHERE user_id = $1", user_id)
+        .fetch_all(pool)
+        .await
+        .map_err(DbError::Sqlx)
+}
+
 pub async fn update_role(
     pool: &DbPool,
     org_id: Uuid,

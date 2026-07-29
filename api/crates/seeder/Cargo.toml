@@ -20,8 +20,9 @@ dotenvy.workspace = true
 anyhow.workspace = true
 uuid.workspace = true
 rust_decimal.workspace = true
+redis.workspace = true
 
 [dev-dependencies]
 testcontainers = "0.23"
-testcontainers-modules = { version = "0.11", features = ["postgres"] }
+testcontainers-modules = { version = "0.11", features = ["postgres", "redis"] }
 sqlx.workspace = true

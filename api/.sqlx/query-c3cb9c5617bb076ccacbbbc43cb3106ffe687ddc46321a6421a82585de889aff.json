@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        WITH RECURSIVE descendants AS (\n            SELECT id FROM ingredients WHERE id = $1\n            UNION ALL\n            SELECT i.id FROM ingredients i\n            JOIN descendants d ON i.parent_id = d.id\n        )\n        SELECT id AS \"id!\" FROM descendants\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "c3cb9c5617bb076ccacbbbc43cb3106ffe687ddc46321a6421a82585de889aff"
+}

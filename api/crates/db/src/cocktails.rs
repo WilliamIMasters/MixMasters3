@@ -262,3 +262,165 @@ pub async fn delete(pool: &DbPool, id: Uuid) -> Result<(), DbError> {
     }
     Ok(())
 }
+
+pub enum SearchScope {
+    Mine { owner_id: Uuid },
+    Org { org_id: Uuid },
+    All { owner_id: Uuid, org_ids: Vec<Uuid> },
+}
+
+/// All fields are already-resolved by the caller: `ingredient_ids` is the
+/// hierarchy-expanded descendant set for the single standard "ingredient"
+/// filter; `must_include_cocktail_ids` is the pre-intersected set of cocktail
+/// ids satisfying every advanced must-include ingredient; `can_include_ids`
+/// is the union of resolved descendant sets for advanced can-include
+/// ingredients, used only for ranking, never to exclude a row.
+#[derive(Debug, Clone, Default)]
+pub struct SearchFilters {
+    pub name: Option<String>,
+    pub glassware: Option<String>,
+    pub method: Option<String>,
+    pub tag: Option<String>,
+    pub ingredient_ids: Option<Vec<Uuid>>,
+    pub must_include_cocktail_ids: Option<Vec<Uuid>>,
+    pub can_include_ids: Option<Vec<Uuid>>,
+}
+
+/// The natural-key building block for must/can-include: which cocktails have
+/// at least one ingredient line matching any of `ingredient_ids`.
+pub async fn ids_with_ingredient_in(pool: &DbPool, ingredient_ids: &[Uuid]) -> Result<Vec<Uuid>, DbError> {
+    sqlx::query_scalar!(
+        "SELECT DISTINCT cocktail_id FROM cocktail_ingredients WHERE ingredient_id = ANY($1)",
+        ingredient_ids,
+    )
+    .fetch_all(pool)
+    .await
+    .map_err(DbError::Sqlx)
+}
+
+pub async fn search(
+    pool: &DbPool,
+    scope: SearchScope,
+    filters: &SearchFilters,
+    page: i64,
+) -> Result<Vec<Cocktail>, DbError> {
+    let (limit, offset) = crate::pagination::limit_offset(page);
+    let name = filters.name.as_deref();
+    let glassware = filters.glassware.as_deref();
+    let method = filters.method.as_deref();
+    let tag = filters.tag.as_deref();
+    let ingredient_ids = filters.ingredient_ids.as_deref();
+    let must_include_cocktail_ids = filters.must_include_cocktail_ids.as_deref();
+    let can_include_ids = filters.can_include_ids.as_deref();
+
+    match scope {
+        SearchScope::Mine { owner_id } => sqlx::query_as!(
+            Cocktail,
+            r#"
+            SELECT id, name, description, method, glassware, ice, garnish, prep_notes, tags, owner_id, org_id, collection_id, created_at, updated_at
+            FROM cocktails
+            WHERE owner_id = $1
+              AND ($2::text IS NULL OR name ILIKE '%' || $2 || '%')
+              AND ($3::text IS NULL OR glassware = $3)
+              AND ($4::text IS NULL OR method = $4)
+              AND ($5::text IS NULL OR tags @> ARRAY[$5]::text[])
+              AND ($6::uuid[] IS NULL OR EXISTS (
+                    SELECT 1 FROM cocktail_ingredients ci WHERE ci.cocktail_id = cocktails.id AND ci.ingredient_id = ANY($6)
+                  ))
+              AND ($7::uuid[] IS NULL OR id = ANY($7))
+            ORDER BY
+              CASE WHEN $8::uuid[] IS NULL THEN 0 ELSE (
+                SELECT count(*) FROM cocktail_ingredients ci WHERE ci.cocktail_id = cocktails.id AND ci.ingredient_id = ANY($8)
+              ) END DESC,
+              name ASC
+            LIMIT $9 OFFSET $10
+            "#,
+            owner_id,
+            name,
+            glassware,
+            method,
+            tag,
+            ingredient_ids,
+            must_include_cocktail_ids,
+            can_include_ids,
+            limit,
+            offset,
+        )
+        .fetch_all(pool)
+        .await
+        .map_err(DbError::Sqlx),
+
+        SearchScope::Org { org_id } => sqlx::query_as!(
+            Cocktail,
+            r#"
+            SELECT id, name, description, method, glassware, ice, garnish, prep_notes, tags, owner_id, org_id, collection_id, created_at, updated_at
+            FROM cocktails
+            WHERE org_id = $1
+              AND ($2::text IS NULL OR name ILIKE '%' || $2 || '%')
+              AND ($3::text IS NULL OR glassware = $3)
+              AND ($4::text IS NULL OR method = $4)
+              AND ($5::text IS NULL OR tags @> ARRAY[$5]::text[])
+              AND ($6::uuid[] IS NULL OR EXISTS (
+                    SELECT 1 FROM cocktail_ingredients ci WHERE ci.cocktail_id = cocktails.id AND ci.ingredient_id = ANY($6)
+                  ))
+              AND ($7::uuid[] IS NULL OR id = ANY($7))
+            ORDER BY
+              CASE WHEN $8::uuid[] IS NULL THEN 0 ELSE (
+                SELECT count(*) FROM cocktail_ingredients ci WHERE ci.cocktail_id = cocktails.id AND ci.ingredient_id = ANY($8)
+              ) END DESC,
+              name ASC
+            LIMIT $9 OFFSET $10
+            "#,
+            org_id,
+            name,
+            glassware,
+            method,
+            tag,
+            ingredient_ids,
+            must_include_cocktail_ids,
+            can_include_ids,
+            limit,
+            offset,
+        )
+        .fetch_all(pool)
+        .await
+        .map_err(DbError::Sqlx),
+
+        SearchScope::All { owner_id, org_ids } => sqlx::query_as!(
+            Cocktail,
+            r#"
+            SELECT id, name, description, method, glassware, ice, garnish, prep_notes, tags, owner_id, org_id, collection_id, created_at, updated_at
+            FROM cocktails
+            WHERE (owner_id = $1 OR org_id = ANY($2))
+              AND ($3::text IS NULL OR name ILIKE '%' || $3 || '%')
+              AND ($4::text IS NULL OR glassware = $4)
+              AND ($5::text IS NULL OR method = $5)
+              AND ($6::text IS NULL OR tags @> ARRAY[$6]::text[])
+              AND ($7::uuid[] IS NULL OR EXISTS (
+                    SELECT 1 FROM cocktail_ingredients ci WHERE ci.cocktail_id = cocktails.id AND ci.ingredient_id = ANY($7)
+                  ))
+              AND ($8::uuid[] IS NULL OR id = ANY($8))
+            ORDER BY
+              CASE WHEN $9::uuid[] IS NULL THEN 0 ELSE (
+                SELECT count(*) FROM cocktail_ingredients ci WHERE ci.cocktail_id = cocktails.id AND ci.ingredient_id = ANY($9)
+              ) END DESC,
+              name ASC
+            LIMIT $10 OFFSET $11
+            "#,
+            owner_id,
+            &org_ids,
+            name,
+            glassware,
+            method,
+            tag,
+            ingredient_ids,
+            must_include_cocktail_ids,
+            can_include_ids,
+            limit,
+            offset,
+        )
+        .fetch_all(pool)
+        .await
+        .map_err(DbError::Sqlx),
+    }
+}

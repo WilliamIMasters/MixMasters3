@@ -98,10 +98,13 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_healthy
       migrate:
         condition: service_completed_successfully
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-cocktail}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-cocktail_spec}
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
     command: ["seeder"]
 
 volumes:
