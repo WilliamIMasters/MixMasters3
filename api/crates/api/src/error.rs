@@ -4,7 +4,16 @@ use axum::{
     Json,
 };
 use db::error::DbError;
+use serde::Serialize;
 use serde_json::json;
+use utoipa::ToSchema;
+
+/// The shape every error response body has always had (`ApiError::into_response`
+/// below) -- exists purely so utoipa has a schema to reference.
+#[derive(Serialize, ToSchema)]
+pub struct ErrorResponse {
+    pub error: String,
+}
 
 #[derive(Debug)]
 pub enum ApiError {

@@ -4,14 +4,20 @@ use axum::{extract::{Path, Query, State}, http::StatusCode, Json};
 use chrono::{DateTime, Utc};
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
+use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 use validator::Validate;
 
-use crate::{authz, authz::Role, auth::jwt::JwtClaims, error::ApiError, AppState};
+use crate::{
+    authz, authz::Role, auth::jwt::JwtClaims,
+    error::{ApiError, ErrorResponse},
+    AppState,
+};
 
-#[derive(Deserialize, Serialize, Validate, Clone)]
+#[derive(Deserialize, Serialize, Validate, Clone, ToSchema)]
 pub struct IngredientLineRequest {
     pub ingredient_id: Uuid,
+    #[schema(value_type = String)]
     pub qty: Decimal,
     #[validate(length(min = 1, max = 32))]
     pub unit: String,
@@ -31,9 +37,10 @@ impl From<IngredientLineRequest> for db::cocktails::NewIngredientLine {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub struct IngredientLineResponse {
     pub ingredient_id: Uuid,
+    #[schema(value_type = String)]
     pub qty: Decimal,
     pub unit: String,
     pub order_index: i32,
@@ -52,7 +59,7 @@ impl From<db::cocktails::CocktailIngredient> for IngredientLineResponse {
     }
 }
 
-#[derive(Deserialize, Validate)]
+#[derive(Deserialize, Validate, ToSchema)]
 pub struct CreateCocktailRequest {
     #[validate(length(min = 1, max = 200))]
     pub name: String,
@@ -72,7 +79,7 @@ pub struct CreateCocktailRequest {
     pub ingredients: Vec<IngredientLineRequest>,
 }
 
-#[derive(Deserialize, Validate)]
+#[derive(Deserialize, Validate, ToSchema)]
 pub struct UpdateCocktailRequest {
     #[validate(length(min = 1, max = 200))]
     pub name: String,
@@ -90,7 +97,7 @@ pub struct UpdateCocktailRequest {
     pub ingredients: Option<Vec<IngredientLineRequest>>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub struct CocktailResponse {
     pub id: Uuid,
     pub name: String,
@@ -159,6 +166,18 @@ async fn validate_collection(
     Ok(())
 }
 
+#[utoipa::path(
+    post,
+    path = "/cocktails",
+    tag = "cocktails",
+    request_body = CreateCocktailRequest,
+    security(("bearer_auth" = [])),
+    responses(
+        (status = 201, description = "Cocktail created (personal if org_id omitted)", body = CocktailResponse),
+        (status = 400, description = "Validation error", body = ErrorResponse),
+        (status = 403, description = "Not supervisor+ in org_id, or the system org", body = ErrorResponse),
+    )
+)]
 pub async fn create_cocktail(
     State(state): State<AppState>,
     claims: JwtClaims,
@@ -198,6 +217,18 @@ pub async fn create_cocktail(
     ))
 }
 
+#[utoipa::path(
+    get,
+    path = "/cocktails/{id}",
+    tag = "cocktails",
+    params(("id" = Uuid, Path, description = "Cocktail id")),
+    security(("bearer_auth" = [])),
+    responses(
+        (status = 200, description = "Cocktail details, incl. ingredients", body = CocktailResponse),
+        (status = 403, description = "Not the owner or an org member", body = ErrorResponse),
+        (status = 404, description = "Cocktail not found", body = ErrorResponse),
+    )
+)]
 pub async fn get_cocktail(
     State(state): State<AppState>,
     claims: JwtClaims,
@@ -213,6 +244,20 @@ pub async fn get_cocktail(
     Ok(Json(to_response(cocktail, ingredients)))
 }
 
+#[utoipa::path(
+    patch,
+    path = "/cocktails/{id}",
+    tag = "cocktails",
+    params(("id" = Uuid, Path, description = "Cocktail id")),
+    request_body = UpdateCocktailRequest,
+    security(("bearer_auth" = [])),
+    responses(
+        (status = 200, description = "Cocktail updated (ingredients replaced if provided)", body = CocktailResponse),
+        (status = 400, description = "Validation error", body = ErrorResponse),
+        (status = 403, description = "Not the owner or supervisor+, or the system org", body = ErrorResponse),
+        (status = 404, description = "Cocktail not found", body = ErrorResponse),
+    )
+)]
 pub async fn update_cocktail(
     State(state): State<AppState>,
     claims: JwtClaims,
@@ -257,7 +302,7 @@ pub async fn update_cocktail(
     Ok(Json(to_response(cocktail, ingredient_rows)))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, IntoParams)]
 pub struct SearchQuery {
     pub scope: String,
     pub org_id: Option<Uuid>,
@@ -271,7 +316,7 @@ pub struct SearchQuery {
     pub page: Option<i64>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub struct SearchResponse {
     pub items: Vec<CocktailResponse>,
     pub page: i64,
@@ -296,6 +341,18 @@ fn parse_uuid_list(raw: &Option<String>) -> Result<Option<Vec<Uuid>>, ApiError> 
     }
 }
 
+#[utoipa::path(
+    get,
+    path = "/cocktails",
+    tag = "cocktails",
+    params(SearchQuery),
+    security(("bearer_auth" = [])),
+    responses(
+        (status = 200, description = "Paginated, hierarchy-aware search results", body = SearchResponse),
+        (status = 400, description = "Invalid scope or filter", body = ErrorResponse),
+        (status = 403, description = "Not a member of org_id, or org_id is the system org", body = ErrorResponse),
+    )
+)]
 pub async fn search_cocktails(
     State(state): State<AppState>,
     claims: JwtClaims,
@@ -392,6 +449,18 @@ pub async fn search_cocktails(
     Ok(Json(SearchResponse { items, page }))
 }
 
+#[utoipa::path(
+    delete,
+    path = "/cocktails/{id}",
+    tag = "cocktails",
+    params(("id" = Uuid, Path, description = "Cocktail id")),
+    security(("bearer_auth" = [])),
+    responses(
+        (status = 204, description = "Cocktail deleted"),
+        (status = 403, description = "Not the owner or supervisor+, or the system org", body = ErrorResponse),
+        (status = 404, description = "Cocktail not found", body = ErrorResponse),
+    )
+)]
 pub async fn delete_cocktail(
     State(state): State<AppState>,
     claims: JwtClaims,

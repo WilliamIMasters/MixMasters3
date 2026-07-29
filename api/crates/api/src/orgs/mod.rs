@@ -10,6 +10,7 @@ use crate::AppState;
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/", post(handlers::create_org))
+        .route("/mine", get(handlers::list_my_orgs))
         .route("/join", post(handlers::join_org))
         .route(
             "/{org_id}",

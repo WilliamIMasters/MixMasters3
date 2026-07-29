@@ -3,13 +3,17 @@ use std::fmt;
 use axum::{extract::State, http::StatusCode, Json};
 use db::error::DbError;
 use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
 use uuid::Uuid;
 use validator::Validate;
 
 use super::{jwt, password};
-use crate::{error::ApiError, AppState};
+use crate::{
+    error::{ApiError, ErrorResponse},
+    AppState,
+};
 
-#[derive(Deserialize, Validate)]
+#[derive(Deserialize, Validate, ToSchema)]
 pub struct RegisterRequest {
     #[validate(email)]
     pub email: String,
@@ -29,7 +33,7 @@ impl fmt::Debug for RegisterRequest {
     }
 }
 
-#[derive(Deserialize, Validate)]
+#[derive(Deserialize, Validate, ToSchema)]
 pub struct LoginRequest {
     #[validate(email)]
     pub email: String,
@@ -46,7 +50,7 @@ impl fmt::Debug for LoginRequest {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 pub struct RefreshRequest {
     pub refresh_token: String,
 }
@@ -59,7 +63,7 @@ impl fmt::Debug for RefreshRequest {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 pub struct LogoutRequest {
     pub refresh_token: String,
 }
@@ -72,7 +76,7 @@ impl fmt::Debug for LogoutRequest {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub struct UserResponse {
     pub id: Uuid,
     pub email: String,
@@ -91,19 +95,30 @@ impl From<db::users::User> for UserResponse {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub struct AuthResponse {
     pub access_token: String,
     pub refresh_token: String,
     pub user: UserResponse,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub struct TokenPair {
     pub access_token: String,
     pub refresh_token: String,
 }
 
+#[utoipa::path(
+    post,
+    path = "/auth/register",
+    tag = "auth",
+    request_body = RegisterRequest,
+    responses(
+        (status = 201, description = "User registered", body = AuthResponse),
+        (status = 400, description = "Validation error", body = ErrorResponse),
+        (status = 409, description = "Email already registered", body = ErrorResponse),
+    )
+)]
 pub async fn register(
     State(mut state): State<AppState>,
     Json(body): Json<RegisterRequest>,
@@ -127,6 +142,17 @@ pub async fn register(
     ))
 }
 
+#[utoipa::path(
+    post,
+    path = "/auth/login",
+    tag = "auth",
+    request_body = LoginRequest,
+    responses(
+        (status = 200, description = "Login succeeded", body = AuthResponse),
+        (status = 400, description = "Validation error", body = ErrorResponse),
+        (status = 401, description = "Invalid credentials", body = ErrorResponse),
+    )
+)]
 pub async fn login(
     State(mut state): State<AppState>,
     Json(body): Json<LoginRequest>,
@@ -152,6 +178,16 @@ pub async fn login(
     }))
 }
 
+#[utoipa::path(
+    post,
+    path = "/auth/refresh",
+    tag = "auth",
+    request_body = RefreshRequest,
+    responses(
+        (status = 200, description = "Tokens rotated", body = TokenPair),
+        (status = 401, description = "Invalid, expired, or already-used refresh token", body = ErrorResponse),
+    )
+)]
 pub async fn refresh(
     State(mut state): State<AppState>,
     Json(body): Json<RefreshRequest>,
@@ -172,6 +208,15 @@ pub async fn refresh(
     }))
 }
 
+#[utoipa::path(
+    post,
+    path = "/auth/logout",
+    tag = "auth",
+    request_body = LogoutRequest,
+    responses(
+        (status = 204, description = "Logged out (best-effort; already-invalid tokens are not an error)"),
+    )
+)]
 pub async fn logout(
     State(mut state): State<AppState>,
     Json(body): Json<LogoutRequest>,

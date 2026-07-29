@@ -86,6 +86,33 @@ pub async fn list_org_ids_for_user(pool: &DbPool, user_id: Uuid) -> Result<Vec<U
         .map_err(DbError::Sqlx)
 }
 
+#[derive(Debug, Clone, sqlx::FromRow)]
+pub struct MembershipWithOrg {
+    pub org_id: Uuid,
+    pub org_name: String,
+    pub role: String,
+}
+
+/// Every org the user belongs to, with the org's name and the user's role
+/// in it -- powers the frontend org switcher. Not paginated: a user's own
+/// membership count is inherently small, unlike org-scoped lists.
+pub async fn list_orgs_for_user(pool: &DbPool, user_id: Uuid) -> Result<Vec<MembershipWithOrg>, DbError> {
+    sqlx::query_as!(
+        MembershipWithOrg,
+        r#"
+        SELECT o.id AS org_id, o.name AS org_name, m.role
+        FROM org_members m
+        JOIN orgs o ON o.id = m.org_id
+        WHERE m.user_id = $1
+        ORDER BY o.name
+        "#,
+        user_id,
+    )
+    .fetch_all(pool)
+    .await
+    .map_err(DbError::Sqlx)
+}
+
 pub async fn update_role(
     pool: &DbPool,
     org_id: Uuid,

@@ -5,36 +5,37 @@ use axum::{
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 use validator::Validate;
 
 use crate::{
     authz::{self, Role},
     auth::jwt::JwtClaims,
-    error::ApiError,
+    error::{ApiError, ErrorResponse},
     AppState,
 };
 
-#[derive(Deserialize)]
+#[derive(Deserialize, IntoParams)]
 pub struct PaginationQuery {
     pub page: Option<i64>,
 }
 
-#[derive(Deserialize, Validate)]
+#[derive(Deserialize, Validate, ToSchema)]
 pub struct CreateOrgRequest {
     #[validate(length(min = 1, max = 200))]
     pub name: String,
     pub description: Option<String>,
 }
 
-#[derive(Deserialize, Validate)]
+#[derive(Deserialize, Validate, ToSchema)]
 pub struct UpdateOrgRequest {
     #[validate(length(min = 1, max = 200))]
     pub name: String,
     pub description: Option<String>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub struct OrgResponse {
     pub id: Uuid,
     pub name: String,
@@ -55,12 +56,12 @@ impl From<db::orgs::Org> for OrgResponse {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 pub struct JoinOrgRequest {
     pub invite_code: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub struct OrgMemberResponse {
     pub user_id: Uuid,
     pub role: String,
@@ -77,19 +78,36 @@ impl From<db::org_members::OrgMember> for OrgMemberResponse {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Serialize, ToSchema)]
+pub struct OrgMembershipResponse {
+    pub org_id: Uuid,
+    pub org_name: String,
+    pub role: String,
+}
+
+impl From<db::org_members::MembershipWithOrg> for OrgMembershipResponse {
+    fn from(m: db::org_members::MembershipWithOrg) -> Self {
+        Self {
+            org_id: m.org_id,
+            org_name: m.org_name,
+            role: m.role,
+        }
+    }
+}
+
+#[derive(Deserialize, ToSchema)]
 pub struct UpdateMemberRoleRequest {
     pub role: String,
 }
 
-#[derive(Deserialize, Validate)]
+#[derive(Deserialize, Validate, ToSchema)]
 pub struct CreateCollectionRequest {
     #[validate(length(min = 1, max = 200))]
     pub name: String,
     pub description: Option<String>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub struct CollectionResponse {
     pub id: Uuid,
     pub name: String,
@@ -110,6 +128,17 @@ impl From<db::collections::Collection> for CollectionResponse {
     }
 }
 
+#[utoipa::path(
+    post,
+    path = "/orgs",
+    tag = "orgs",
+    request_body = CreateOrgRequest,
+    security(("bearer_auth" = [])),
+    responses(
+        (status = 201, description = "Org created, caller becomes manager", body = OrgResponse),
+        (status = 400, description = "Validation error", body = ErrorResponse),
+    )
+)]
 pub async fn create_org(
     State(state): State<AppState>,
     claims: JwtClaims,
@@ -130,6 +159,35 @@ pub async fn create_org(
     Ok((StatusCode::CREATED, Json(org.into())))
 }
 
+#[utoipa::path(
+    get,
+    path = "/orgs/mine",
+    tag = "orgs",
+    security(("bearer_auth" = [])),
+    responses(
+        (status = 200, description = "Every org the caller belongs to, with their role in each", body = [OrgMembershipResponse]),
+    )
+)]
+pub async fn list_my_orgs(
+    State(state): State<AppState>,
+    claims: JwtClaims,
+) -> Result<Json<Vec<OrgMembershipResponse>>, ApiError> {
+    let memberships = db::org_members::list_orgs_for_user(&state.db_pool, claims.sub).await?;
+    Ok(Json(memberships.into_iter().map(Into::into).collect()))
+}
+
+#[utoipa::path(
+    get,
+    path = "/orgs/{org_id}",
+    tag = "orgs",
+    params(("org_id" = Uuid, Path, description = "Org id")),
+    security(("bearer_auth" = [])),
+    responses(
+        (status = 200, description = "Org details", body = OrgResponse),
+        (status = 403, description = "Not a member", body = ErrorResponse),
+        (status = 404, description = "Org not found", body = ErrorResponse),
+    )
+)]
 pub async fn get_org(
     State(state): State<AppState>,
     claims: JwtClaims,
@@ -139,6 +197,20 @@ pub async fn get_org(
     Ok(Json(org.into()))
 }
 
+#[utoipa::path(
+    patch,
+    path = "/orgs/{org_id}",
+    tag = "orgs",
+    params(("org_id" = Uuid, Path, description = "Org id")),
+    request_body = UpdateOrgRequest,
+    security(("bearer_auth" = [])),
+    responses(
+        (status = 200, description = "Org updated", body = OrgResponse),
+        (status = 400, description = "Validation error", body = ErrorResponse),
+        (status = 403, description = "Not a manager, or the system org", body = ErrorResponse),
+        (status = 404, description = "Org not found", body = ErrorResponse),
+    )
+)]
 pub async fn update_org(
     State(state): State<AppState>,
     claims: JwtClaims,
@@ -153,6 +225,18 @@ pub async fn update_org(
     Ok(Json(org.into()))
 }
 
+#[utoipa::path(
+    delete,
+    path = "/orgs/{org_id}",
+    tag = "orgs",
+    params(("org_id" = Uuid, Path, description = "Org id")),
+    security(("bearer_auth" = [])),
+    responses(
+        (status = 204, description = "Org deleted"),
+        (status = 403, description = "Not a manager, or the system org", body = ErrorResponse),
+        (status = 404, description = "Org not found", body = ErrorResponse),
+    )
+)]
 pub async fn delete_org(
     State(state): State<AppState>,
     claims: JwtClaims,
@@ -163,6 +247,17 @@ pub async fn delete_org(
     Ok(StatusCode::NO_CONTENT)
 }
 
+#[utoipa::path(
+    get,
+    path = "/orgs/{org_id}/members",
+    tag = "orgs",
+    params(("org_id" = Uuid, Path, description = "Org id"), PaginationQuery),
+    security(("bearer_auth" = [])),
+    responses(
+        (status = 200, description = "Members, any role may view", body = [OrgMemberResponse]),
+        (status = 403, description = "Not a member", body = ErrorResponse),
+    )
+)]
 pub async fn list_members(
     State(state): State<AppState>,
     claims: JwtClaims,
@@ -174,6 +269,17 @@ pub async fn list_members(
     Ok(Json(members.into_iter().map(Into::into).collect()))
 }
 
+#[utoipa::path(
+    post,
+    path = "/orgs/join",
+    tag = "orgs",
+    request_body = JoinOrgRequest,
+    security(("bearer_auth" = [])),
+    responses(
+        (status = 201, description = "Joined as bartender", body = OrgMemberResponse),
+        (status = 404, description = "Invalid invite code", body = ErrorResponse),
+    )
+)]
 pub async fn join_org(
     State(state): State<AppState>,
     claims: JwtClaims,
@@ -190,6 +296,23 @@ pub async fn join_org(
     Ok((StatusCode::CREATED, Json(member.into())))
 }
 
+#[utoipa::path(
+    patch,
+    path = "/orgs/{org_id}/members/{user_id}",
+    tag = "orgs",
+    params(
+        ("org_id" = Uuid, Path, description = "Org id"),
+        ("user_id" = Uuid, Path, description = "Member's user id"),
+    ),
+    request_body = UpdateMemberRoleRequest,
+    security(("bearer_auth" = [])),
+    responses(
+        (status = 200, description = "Role updated", body = OrgMemberResponse),
+        (status = 400, description = "Invalid role", body = ErrorResponse),
+        (status = 403, description = "Not a manager, or the system org", body = ErrorResponse),
+        (status = 404, description = "Member not found", body = ErrorResponse),
+    )
+)]
 pub async fn update_member_role(
     State(state): State<AppState>,
     claims: JwtClaims,
@@ -203,6 +326,21 @@ pub async fn update_member_role(
     Ok(Json(member.into()))
 }
 
+#[utoipa::path(
+    delete,
+    path = "/orgs/{org_id}/members/{user_id}",
+    tag = "orgs",
+    params(
+        ("org_id" = Uuid, Path, description = "Org id"),
+        ("user_id" = Uuid, Path, description = "Member's user id"),
+    ),
+    security(("bearer_auth" = [])),
+    responses(
+        (status = 204, description = "Member removed"),
+        (status = 403, description = "Not a manager, or the system org", body = ErrorResponse),
+        (status = 404, description = "Member not found", body = ErrorResponse),
+    )
+)]
 pub async fn remove_member(
     State(state): State<AppState>,
     claims: JwtClaims,
@@ -213,6 +351,17 @@ pub async fn remove_member(
     Ok(StatusCode::NO_CONTENT)
 }
 
+#[utoipa::path(
+    get,
+    path = "/orgs/{org_id}/collections",
+    tag = "orgs",
+    params(("org_id" = Uuid, Path, description = "Org id"), PaginationQuery),
+    security(("bearer_auth" = [])),
+    responses(
+        (status = 200, description = "Collections, any role may view", body = [CollectionResponse]),
+        (status = 403, description = "Not a member", body = ErrorResponse),
+    )
+)]
 pub async fn list_collections(
     State(state): State<AppState>,
     claims: JwtClaims,
@@ -225,6 +374,19 @@ pub async fn list_collections(
     Ok(Json(collections.into_iter().map(Into::into).collect()))
 }
 
+#[utoipa::path(
+    post,
+    path = "/orgs/{org_id}/collections",
+    tag = "orgs",
+    params(("org_id" = Uuid, Path, description = "Org id")),
+    request_body = CreateCollectionRequest,
+    security(("bearer_auth" = [])),
+    responses(
+        (status = 201, description = "Collection created", body = CollectionResponse),
+        (status = 400, description = "Validation error", body = ErrorResponse),
+        (status = 403, description = "Not supervisor+, or the system org", body = ErrorResponse),
+    )
+)]
 pub async fn create_collection(
     State(state): State<AppState>,
     claims: JwtClaims,

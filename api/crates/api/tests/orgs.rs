@@ -311,3 +311,45 @@ async fn system_org_mutations_are_rejected_regardless_of_role() {
     .await;
     assert_eq!(create_collection_status, StatusCode::FORBIDDEN);
 }
+
+#[tokio::test]
+async fn list_my_orgs_returns_every_membership_with_role() {
+    let (state, _pg, _redis) = test_state().await;
+    let (manager_token, _) = register(app_from(&state), "mine-manager@example.com").await;
+    let (bartender_token, _) = register(app_from(&state), "mine-bartender@example.com").await;
+
+    let (org_a_id, invite_a) = create_org(app_from(&state), &manager_token, "Mine Org A").await;
+    let (org_b_id, _invite_b) = create_org(app_from(&state), &manager_token, "Mine Org B").await;
+    join_org(app_from(&state), &bartender_token, &invite_a).await;
+
+    let (status, body) = request(
+        app_from(&state),
+        Method::GET,
+        "/orgs/mine",
+        Some(&manager_token),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let items = body.as_array().unwrap();
+    assert_eq!(items.len(), 2);
+    for item in items {
+        assert_eq!(item["role"], "manager");
+        let org_id = item["org_id"].as_str().unwrap();
+        assert!(org_id == org_a_id || org_id == org_b_id);
+    }
+
+    let (status, body) = request(
+        app_from(&state),
+        Method::GET,
+        "/orgs/mine",
+        Some(&bartender_token),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let items = body.as_array().unwrap();
+    assert_eq!(items.len(), 1);
+    assert_eq!(items[0]["org_id"], org_a_id);
+    assert_eq!(items[0]["role"], "bartender");
+}

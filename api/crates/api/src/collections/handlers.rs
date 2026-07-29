@@ -5,11 +5,23 @@ use validator::Validate;
 use crate::{
     auth::jwt::JwtClaims,
     authz::{self, Role},
-    error::ApiError,
+    error::{ApiError, ErrorResponse},
     orgs::handlers::{CollectionResponse, CreateCollectionRequest},
     AppState,
 };
 
+#[utoipa::path(
+    get,
+    path = "/collections/{id}",
+    tag = "collections",
+    params(("id" = Uuid, Path, description = "Collection id")),
+    security(("bearer_auth" = [])),
+    responses(
+        (status = 200, description = "Collection details", body = CollectionResponse),
+        (status = 403, description = "Not a member of the owning org", body = ErrorResponse),
+        (status = 404, description = "Collection not found", body = ErrorResponse),
+    )
+)]
 pub async fn get_collection(
     State(state): State<AppState>,
     claims: JwtClaims,
@@ -22,6 +34,20 @@ pub async fn get_collection(
     Ok(Json(collection.into()))
 }
 
+#[utoipa::path(
+    patch,
+    path = "/collections/{id}",
+    tag = "collections",
+    params(("id" = Uuid, Path, description = "Collection id")),
+    request_body = CreateCollectionRequest,
+    security(("bearer_auth" = [])),
+    responses(
+        (status = 200, description = "Collection updated", body = CollectionResponse),
+        (status = 400, description = "Validation error", body = ErrorResponse),
+        (status = 403, description = "Not supervisor+, or the system org", body = ErrorResponse),
+        (status = 404, description = "Collection not found", body = ErrorResponse),
+    )
+)]
 pub async fn update_collection(
     State(state): State<AppState>,
     claims: JwtClaims,
@@ -41,6 +67,18 @@ pub async fn update_collection(
     Ok(Json(updated.into()))
 }
 
+#[utoipa::path(
+    delete,
+    path = "/collections/{id}",
+    tag = "collections",
+    params(("id" = Uuid, Path, description = "Collection id")),
+    security(("bearer_auth" = [])),
+    responses(
+        (status = 204, description = "Collection deleted"),
+        (status = 403, description = "Not supervisor+, or the system org", body = ErrorResponse),
+        (status = 404, description = "Collection not found", body = ErrorResponse),
+    )
+)]
 pub async fn delete_collection(
     State(state): State<AppState>,
     claims: JwtClaims,
