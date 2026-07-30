@@ -103,7 +103,7 @@ describe("CocktailsPage", () => {
     render(<CocktailsPage />);
 
     expect(screen.getByText(/showing the last cached results/i)).toBeVisible();
-    expect(screen.getByLabelText("Search")).toBeDisabled();
+    expect(screen.getByLabelText("Search cocktails")).toBeDisabled();
 
     await user.click(screen.getByRole("button", { name: "Filters" }));
     expect(screen.getByLabelText("Tag")).toBeDisabled();
@@ -133,6 +133,25 @@ describe("CocktailsPage", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByLabelText("Tag")).toBeVisible();
     expect(screen.getByRole("button", { name: "Shaken" })).toBeVisible();
+  });
+
+  it("always shows the Mine/Org/All scope control, without opening Filters", () => {
+    searchMock.mockReturnValue({
+      items: [cocktail({ id: "1", name: "Only Drink" })],
+      isLoading: false,
+      isError: false,
+      isServingFromCache: false,
+      isReady: true,
+    });
+
+    render(<CocktailsPage />);
+
+    // Not behind the Filters toggle -- visible without opening it.
+    expect(screen.getByRole("button", { name: "Mine" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Mine" })).toHaveAttribute("aria-pressed", "true");
+    // currentOrgId is set in this file's auth-store mock, so Org is enabled.
+    expect(screen.getByRole("button", { name: "Org" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "All" })).toBeVisible();
   });
 
   it("shows nothing result-wise while loading and not yet ready", () => {

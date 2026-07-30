@@ -1,17 +1,23 @@
 "use client";
 
+import { ArrowLeft, Pencil } from "lucide-react";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
 import { Fragment } from "react";
-import { useParams } from "next/navigation";
 
 import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { JiggerLine } from "@/components/ui/jigger-line";
+import { useCanEditCocktail } from "@/hooks/use-can-edit-cocktail";
 import { useCocktail } from "@/hooks/use-cocktail";
 import { useIngredientCatalog } from "@/hooks/use-ingredient-catalog";
 
 export default function CocktailDetailPage() {
+  const router = useRouter();
   const params = useParams<{ id: string }>();
   const { data: cocktail, isLoading, isError } = useCocktail(params.id);
   const { ingredients: catalog } = useIngredientCatalog();
+  const canEdit = useCanEditCocktail(cocktail);
 
   const ingredientName = (id: string) => catalog.find((i) => i.id === id)?.name ?? id;
 
@@ -31,9 +37,28 @@ export default function CocktailDetailPage() {
 
   return (
     <div className="flex max-w-2xl flex-col gap-6">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        aria-label="Back"
+        className="self-start"
+        onClick={() => router.back()}
+      >
+        <ArrowLeft aria-hidden="true" />
+      </Button>
+
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold">{cocktail.name}</h1>
-        {cocktail.is_classic && <Badge>Classic</Badge>}
+        <div className="flex items-center gap-2">
+          {cocktail.is_classic && <Badge>Classic</Badge>}
+          {canEdit && (
+            <Link href={`/cocktails/${cocktail.id}/edit`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+              <Pencil data-icon="inline-start" aria-hidden="true" />
+              Edit
+            </Link>
+          )}
+        </div>
       </div>
 
       {(cocktail.method || cocktail.glassware || cocktail.ice) && (

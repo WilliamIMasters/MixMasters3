@@ -1,15 +1,16 @@
 "use client";
 
-import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
+import { ChevronDownIcon, ChevronUpIcon, Globe, User, Users } from "lucide-react";
 import { Suspense, useState } from "react";
 
-import { ChipSelect, type ChipOption } from "@/components/cocktails/chip-select";
+import { ChipSelect } from "@/components/cocktails/chip-select";
 import { CocktailSearchResults } from "@/components/cocktails/cocktail-search-results";
 import { IngredientCombobox } from "@/components/cocktails/ingredient-combobox";
 import { IngredientMultiPicker } from "@/components/cocktails/ingredient-multi-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SegmentedControl, type SegmentedControlOption } from "@/components/ui/segmented-control";
 import { useCocktailSearch } from "@/hooks/use-cocktail-search";
 import { useCocktailSearchParams } from "@/hooks/use-cocktail-search-params";
 import { useIngredientCatalog } from "@/hooks/use-ingredient-catalog";
@@ -17,10 +18,10 @@ import { useAuthStore } from "@/lib/auth-store";
 import type { CocktailSearchScope } from "@/lib/cocktail-search-params";
 import { GLASSWARE_OPTIONS, METHOD_OPTIONS } from "@/lib/cocktail-options";
 
-const SCOPE_OPTIONS: { value: CocktailSearchScope; label: string }[] = [
-  { value: "mine", label: "My Specs" },
-  { value: "org", label: "Org Specs" },
-  { value: "all", label: "All" },
+const SCOPE_OPTIONS: { value: CocktailSearchScope; label: string; icon: SegmentedControlOption<CocktailSearchScope>["icon"] }[] = [
+  { value: "mine", label: "Mine", icon: User },
+  { value: "org", label: "Org", icon: Users },
+  { value: "all", label: "All", icon: Globe },
 ];
 
 function CocktailSearchPageContent() {
@@ -32,7 +33,7 @@ function CocktailSearchPageContent() {
 
   const ingredientName = (id: string) => ingredients.find((i) => i.id === id)?.name ?? id;
 
-  const scopeOptions: ChipOption<CocktailSearchScope>[] = SCOPE_OPTIONS.map((option) => ({
+  const scopeOptions: SegmentedControlOption<CocktailSearchScope>[] = SCOPE_OPTIONS.map((option) => ({
     ...option,
     disabled: option.value === "org" && !currentOrgId,
     disabledReason: option.value === "org" && !currentOrgId ? "Select an org first" : undefined,
@@ -42,49 +43,57 @@ function CocktailSearchPageContent() {
     <div className="flex max-w-3xl flex-col gap-6">
       <h1 className="text-2xl font-semibold">Browse cocktails</h1>
 
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="search-name">Search</Label>
+      {/* Docks directly below the app shell's own sticky header (whose real
+          height varies) via the CSS var it publishes -- see
+          use-publish-element-height.ts. Everything a user needs to search
+          without opening Filters lives here, so it's what stays visible. */}
+      <div
+        className="sticky z-(--z-sticky) flex flex-col gap-3 border-b border-border bg-background py-3"
+        style={{ top: "var(--app-header-height, 0px)" }}
+      >
         <Input
           id="search-name"
+          aria-label="Search cocktails"
           placeholder="Search cocktails..."
+          className="h-11 text-base"
           defaultValue={filters.name ?? ""}
           disabled={isServingFromCache}
           onChange={(e) => setFilters({ name: e.target.value || undefined })}
         />
-      </div>
 
-      {isServingFromCache && (
-        <p className="text-sm text-muted-foreground">
-          You&apos;re offline — showing the last cached results for this scope. Filters are unavailable until
-          you&apos;re back online.
-        </p>
-      )}
+        <SegmentedControl
+          aria-label="Scope"
+          options={scopeOptions}
+          value={filters.scope}
+          onChange={(value) => setFilters({ scope: value })}
+        />
 
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        className="self-start"
-        aria-expanded={filtersOpen}
-        onClick={() => setFiltersOpen((open) => !open)}
-      >
-        Filters
-        {filtersOpen ? (
-          <ChevronUpIcon data-icon="inline-end" aria-hidden="true" />
-        ) : (
-          <ChevronDownIcon data-icon="inline-end" aria-hidden="true" />
+        {isServingFromCache && (
+          <p className="text-sm text-muted-foreground">
+            You&apos;re offline — showing the last cached results for this scope. Filters are unavailable until
+            you&apos;re back online.
+          </p>
         )}
-      </Button>
+
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="self-start"
+          aria-expanded={filtersOpen}
+          onClick={() => setFiltersOpen((open) => !open)}
+        >
+          Filters
+          {filtersOpen ? (
+            <ChevronUpIcon data-icon="inline-end" aria-hidden="true" />
+          ) : (
+            <ChevronDownIcon data-icon="inline-end" aria-hidden="true" />
+          )}
+        </Button>
+      </div>
 
       {filtersOpen && (
         <div className="flex flex-col gap-6">
-          <ChipSelect
-            label="Scope"
-            options={scopeOptions}
-            value={filters.scope}
-            onChange={(value) => setFilters({ scope: value ?? "mine" })}
-          />
-
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="search-tag">Tag</Label>
             <Input

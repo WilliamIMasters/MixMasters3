@@ -14,17 +14,29 @@ import { useCreateCocktail } from "@/hooks/use-create-cocktail";
 import { useCurrentRole } from "@/hooks/use-current-role";
 import { useMyOrgs } from "@/hooks/use-my-orgs";
 import { useOnlineStatus } from "@/hooks/use-online-status";
+import { useUpdateCocktail } from "@/hooks/use-update-cocktail";
 import { useAuthStore } from "@/lib/auth-store";
 import { GLASSWARE_OPTIONS, ICE_OPTIONS, METHOD_OPTIONS } from "@/lib/cocktail-options";
 import { useCreateCocktailDraftStore } from "@/lib/create-cocktail-draft-store";
 import {
   createCocktailSchema,
   toCreateCocktailRequest,
+  toUpdateCocktailRequest,
   type CreateCocktailFormValues,
 } from "@/lib/create-cocktail-schema";
 import { roleAtLeast } from "@/lib/roles";
 
-export function CreateCocktailForm() {
+interface CocktailFormProps {
+  mode: "create" | "edit";
+  /** Required (and used) only in edit mode. */
+  cocktailId?: string;
+  /** Required (and used) only in edit mode -- the fetched cocktail, mapped
+   * to this form's shape. Ignored in create mode, which seeds from the
+   * persisted draft store instead. */
+  initialValues?: CreateCocktailFormValues;
+}
+
+export function CocktailForm({ mode, cocktailId, initialValues }: CocktailFormProps) {
   const router = useRouter();
   const draft = useCreateCocktailDraftStore((s) => s.draft);
   const setDraft = useCreateCocktailDraftStore((s) => s.setDraft);
@@ -34,15 +46,20 @@ export function CreateCocktailForm() {
   const currentRole = useCurrentRole();
   const currentOrg = orgs?.find((o) => o.org_id === currentOrgId);
   const createCocktail = useCreateCocktail();
+  const updateCocktail = useUpdateCocktail();
   const isOnline = useOnlineStatus();
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const { control, register, handleSubmit, setValue, watch, formState } = useForm<CreateCocktailFormValues>({
     resolver: zodResolver(createCocktailSchema),
-    defaultValues: draft,
+    defaultValues: mode === "edit" ? initialValues : draft,
   });
 
   useEffect(() => {
+    // Draft persistence is a create-mode convenience (resume an unsaved new
+    // spec later) -- edit sessions start from the real saved cocktail every
+    // time, so there's nothing useful to autosave to the shared draft slot.
+    if (mode !== "create") return;
     let timeoutId: ReturnType<typeof setTimeout> | undefined;
     const subscription = watch((values) => {
       if (timeoutId) clearTimeout(timeoutId);
@@ -52,19 +69,24 @@ export function CreateCocktailForm() {
       subscription.unsubscribe();
       if (timeoutId) clearTimeout(timeoutId);
     };
-  }, [watch, setDraft]);
+  }, [mode, watch, setDraft]);
 
   const ownerContext = watch("ownerContext");
+  const isPending = mode === "edit" ? updateCocktail.isPending : createCocktail.isPending;
 
   async function onSubmit(values: CreateCocktailFormValues) {
     setSubmitError(null);
     try {
-      // /cocktails/[id] view lands in milestone 9; redirect home for now.
-      await createCocktail.mutateAsync(toCreateCocktailRequest(values));
-      resetDraft();
-      router.push("/");
+      if (mode === "edit") {
+        await updateCocktail.mutateAsync({ id: cocktailId as string, body: toUpdateCocktailRequest(values) });
+        router.push(`/cocktails/${cocktailId}`);
+      } else {
+        await createCocktail.mutateAsync(toCreateCocktailRequest(values));
+        resetDraft();
+        router.push("/");
+      }
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : "Failed to create cocktail");
+      setSubmitError(err instanceof Error ? err.message : `Failed to save cocktail`);
     }
   }
 
@@ -78,6 +100,14 @@ export function CreateCocktailForm() {
     },
   ];
 
+  // Ownership is fixed at creation and not editable here -- the org name
+  // shown is the cocktail's OWN org (from initialValues), not whichever org
+  // happens to be selected in the header's OrgSwitcher.
+  const editOrgName =
+    mode === "edit" && ownerContext?.kind === "org"
+      ? orgs?.find((o) => o.org_id === ownerContext.orgId)?.org_name
+      : undefined;
+
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex max-w-2xl flex-col gap-6">
       <div className="flex flex-col gap-1.5">
@@ -88,18 +118,24 @@ export function CreateCocktailForm() {
         )}
       </div>
 
-      <ChipSelect
-        label="Create for"
-        options={ownerOptions}
-        value={ownerContext?.kind}
-        onChange={(kind) => {
-          if (kind === "org" && currentOrg) {
-            setValue("ownerContext", { kind: "org", orgId: currentOrg.org_id });
-          } else {
-            setValue("ownerContext", { kind: "personal" });
-          }
-        }}
-      />
+      {mode === "create" ? (
+        <ChipSelect
+          label="Create for"
+          options={ownerOptions}
+          value={ownerContext?.kind}
+          onChange={(kind) => {
+            if (kind === "org" && currentOrg) {
+              setValue("ownerContext", { kind: "org", orgId: currentOrg.org_id });
+            } else {
+              setValue("ownerContext", { kind: "personal" });
+            }
+          }}
+        />
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          {ownerContext?.kind === "org" ? `Editing an org spec${editOrgName ? ` for ${editOrgName}` : ""}` : "Editing a personal spec"}
+        </p>
+      )}
 
       <ChipSelect
         label="Method"
@@ -121,10 +157,12 @@ export function CreateCocktailForm() {
       />
 
       <IngredientLineEditor control={control} register={register} setValue={setValue} />
-      {formState.errors.ingredients && (
-        <p className="text-sm text-destructive-text">
-          {formState.errors.ingredients.message ?? "At least one ingredient is required"}
-        </p>
+      {/* Only the array-empty case, not "some line has a field error" --
+          those are shown inline under the offending Qty/Unit input by
+          IngredientLineEditor itself. formState.errors.ingredients is
+          truthy for both cases, so it can't be used as the condition here. */}
+      {watch("ingredients").length === 0 && formState.errors.ingredients && (
+        <p className="text-sm text-destructive-text">At least one ingredient is required</p>
       )}
 
       <div className="flex flex-col gap-1.5">
@@ -139,7 +177,7 @@ export function CreateCocktailForm() {
         <Label htmlFor="tags">Tags (comma-separated)</Label>
         <Input
           id="tags"
-          defaultValue={draft.tags.join(", ")}
+          defaultValue={(mode === "edit" ? initialValues?.tags : draft.tags)?.join(", ") ?? ""}
           onChange={(e) =>
             setValue(
               "tags",
@@ -163,8 +201,8 @@ export function CreateCocktailForm() {
           <p className="text-sm text-muted-foreground">You&apos;re offline — connect to save this cocktail.</p>
         )}
         {submitError && <p className="text-sm text-destructive-text">{submitError}</p>}
-        <Button type="submit" disabled={createCocktail.isPending || !isOnline}>
-          {createCocktail.isPending ? "Saving..." : "Save cocktail"}
+        <Button type="submit" disabled={isPending || !isOnline}>
+          {isPending ? "Saving..." : mode === "edit" ? "Save changes" : "Save cocktail"}
         </Button>
       </div>
     </form>

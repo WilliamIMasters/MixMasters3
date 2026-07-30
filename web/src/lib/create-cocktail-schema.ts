@@ -22,6 +22,10 @@ export const createCocktailSchema = z.object({
     z.object({ kind: z.literal("personal") }),
     z.object({ kind: z.literal("org"), orgId: z.uuid() }),
   ]),
+  // Not user-editable via this form (no collection-assignment UI exists
+  // yet) -- carried through only so editing a cocktail that already belongs
+  // to a collection doesn't silently clear that assignment on save.
+  collectionId: z.uuid().optional(),
   ingredients: z
     .array(
       z.object({
@@ -33,9 +37,9 @@ export const createCocktailSchema = z.object({
         // conversion is needed either way.
         qty: z.string().refine(
           (v) => Number.isFinite(Number(v)) && Number(v) > 0,
-          { message: "must be a positive number" },
+          { message: "Required" },
         ),
-        unit: z.string().min(1).max(32),
+        unit: z.string().min(1, "Required").max(32),
         notes: z.string().optional(),
       }),
     )
@@ -57,6 +61,35 @@ export function toCreateCocktailRequest(
     prep_notes: values.prepNotes || null,
     tags: values.tags,
     org_id: values.ownerContext.kind === "org" ? values.ownerContext.orgId : null,
+    ingredients: values.ingredients.map((line, index) => ({
+      ingredient_id: line.ingredientId,
+      qty: line.qty,
+      unit: line.unit,
+      order_index: index,
+      notes: line.notes || null,
+    })),
+  };
+}
+
+/**
+ * Ownership (org_id) is fixed at creation and isn't part of
+ * UpdateCocktailRequest -- `values.ownerContext` exists on this shared form
+ * shape only to seed the read-only "editing a personal/org spec" context
+ * line, never sent on update.
+ */
+export function toUpdateCocktailRequest(
+  values: CreateCocktailFormValues,
+): components["schemas"]["UpdateCocktailRequest"] {
+  return {
+    name: values.name,
+    description: values.description || null,
+    method: values.method || null,
+    glassware: values.glassware || null,
+    ice: values.ice || null,
+    garnish: values.garnish || null,
+    prep_notes: values.prepNotes || null,
+    tags: values.tags,
+    collection_id: values.collectionId ?? null,
     ingredients: values.ingredients.map((line, index) => ({
       ingredient_id: line.ingredientId,
       qty: line.qty,

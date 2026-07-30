@@ -68,3 +68,33 @@ export async function createOrgForCurrentUser(page: Page, name: string): Promise
   const body = (await response.json()) as { id: string };
   return body.id;
 }
+
+/** Same provisioning as `createOrgForCurrentUser`, but also returns the
+ * invite code -- needed by specs that need a second, lower-privileged
+ * member in the same org (e.g. proving a bartender can view but not edit an
+ * org cocktail). The creator becomes that org's manager automatically. */
+export async function createOrgWithInvite(page: Page, name: string): Promise<{ orgId: string; inviteCode: string }> {
+  const accessToken = await getAccessToken(page);
+  const response = await page.request.post(`${API_BASE_URL}/orgs`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    data: { name, description: null },
+  });
+  if (!response.ok()) {
+    throw new Error(`Failed to create org: ${response.status()} ${await response.text()}`);
+  }
+  const body = (await response.json()) as { id: string; invite_code: string };
+  return { orgId: body.id, inviteCode: body.invite_code };
+}
+
+/** Joins the current (already-authenticated) user to an org as a bartender
+ * -- the default role a join grants, per the API's own role matrix tests. */
+export async function joinOrgForCurrentUser(page: Page, inviteCode: string): Promise<void> {
+  const accessToken = await getAccessToken(page);
+  const response = await page.request.post(`${API_BASE_URL}/orgs/join`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    data: { invite_code: inviteCode },
+  });
+  if (!response.ok()) {
+    throw new Error(`Failed to join org: ${response.status()} ${await response.text()}`);
+  }
+}

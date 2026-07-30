@@ -1,9 +1,10 @@
+import { zodResolver } from "@hookform/resolvers/zod";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useForm } from "react-hook-form";
 import { describe, expect, it, vi } from "vitest";
 
-import type { CreateCocktailFormValues } from "@/lib/create-cocktail-schema";
+import { createCocktailSchema, type CreateCocktailFormValues } from "@/lib/create-cocktail-schema";
 
 import { IngredientLineEditor } from "./ingredient-line-editor";
 
@@ -24,6 +25,26 @@ function Harness() {
     },
   });
   return <IngredientLineEditor control={control} register={register} setValue={setValue} />;
+}
+
+function ValidatingHarness() {
+  const { control, register, setValue, handleSubmit } = useForm<CreateCocktailFormValues>({
+    resolver: zodResolver(createCocktailSchema),
+    defaultValues: {
+      name: "Old Fashioned",
+      tags: [],
+      ownerContext: { kind: "personal" },
+      ingredients: [
+        { ingredientId: "11111111-1111-4111-8111-111111111111", ingredientName: "Bourbon", qty: "", unit: "" },
+      ],
+    },
+  });
+  return (
+    <form onSubmit={handleSubmit(() => {})}>
+      <IngredientLineEditor control={control} register={register} setValue={setValue} />
+      <button type="submit">Submit</button>
+    </form>
+  );
 }
 
 describe("IngredientLineEditor", () => {
@@ -64,5 +85,20 @@ describe("IngredientLineEditor", () => {
     await user.keyboard("{Enter}");
 
     expect(screen.queryAllByRole("button", { name: "Remove ingredient" })).toHaveLength(1);
+  });
+
+  it("shows a field-level error under Qty and Unit when a line is saved with them empty", async () => {
+    const user = userEvent.setup();
+    render(<ValidatingHarness />);
+
+    await user.click(screen.getByRole("button", { name: "Submit" }));
+
+    const errors = await screen.findAllByText("Required");
+    expect(errors).toHaveLength(2);
+    for (const error of errors) {
+      expect(error).toBeVisible();
+    }
+    expect(screen.getByLabelText("Qty")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText("Unit")).toHaveAttribute("aria-invalid", "true");
   });
 });

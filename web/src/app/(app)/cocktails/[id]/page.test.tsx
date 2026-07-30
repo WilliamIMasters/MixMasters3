@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import type { components } from "@/generated";
@@ -7,14 +8,23 @@ import CocktailDetailPage from "./page";
 
 type CocktailResult = components["schemas"]["CocktailResponse"];
 
-const { useCocktailMock } = vi.hoisted(() => ({ useCocktailMock: vi.fn() }));
+const { useCocktailMock, useCanEditCocktailMock, backMock } = vi.hoisted(() => ({
+  useCocktailMock: vi.fn(),
+  useCanEditCocktailMock: vi.fn(),
+  backMock: vi.fn(),
+}));
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ id: "11111111-1111-4111-8111-111111111111" }),
+  useRouter: () => ({ back: backMock }),
 }));
 
 vi.mock("@/hooks/use-cocktail", () => ({
   useCocktail: useCocktailMock,
+}));
+
+vi.mock("@/hooks/use-can-edit-cocktail", () => ({
+  useCanEditCocktail: useCanEditCocktailMock,
 }));
 
 vi.mock("@/hooks/use-ingredient-catalog", () => ({
@@ -49,6 +59,7 @@ function cocktail(overrides: Partial<CocktailResult> = {}): CocktailResult {
 describe("CocktailDetailPage", () => {
   it("shows a loading state", () => {
     useCocktailMock.mockReturnValue({ data: undefined, isLoading: true, isError: false });
+    useCanEditCocktailMock.mockReturnValue(false);
     render(<CocktailDetailPage />);
 
     expect(screen.getByText("Loading...")).toBeVisible();
@@ -56,6 +67,7 @@ describe("CocktailDetailPage", () => {
 
   it("shows an error state", () => {
     useCocktailMock.mockReturnValue({ data: undefined, isLoading: false, isError: true });
+    useCanEditCocktailMock.mockReturnValue(false);
     render(<CocktailDetailPage />);
 
     expect(screen.getByText(/couldn.?t load this cocktail/i)).toBeVisible();
@@ -63,6 +75,7 @@ describe("CocktailDetailPage", () => {
 
   it("renders the full spec, with ingredient names resolved and the Classic badge shown", () => {
     useCocktailMock.mockReturnValue({ data: cocktail(), isLoading: false, isError: false });
+    useCanEditCocktailMock.mockReturnValue(false);
     render(<CocktailDetailPage />);
 
     expect(screen.getByRole("heading", { name: "Old Fashioned" })).toBeVisible();
@@ -75,8 +88,38 @@ describe("CocktailDetailPage", () => {
 
   it("does not show the Classic badge for a non-classic cocktail", () => {
     useCocktailMock.mockReturnValue({ data: cocktail({ is_classic: false }), isLoading: false, isError: false });
+    useCanEditCocktailMock.mockReturnValue(false);
     render(<CocktailDetailPage />);
 
     expect(screen.queryByText("Classic")).not.toBeInTheDocument();
+  });
+
+  it("navigates back to the previous page when Back is pressed", async () => {
+    useCocktailMock.mockReturnValue({ data: cocktail(), isLoading: false, isError: false });
+    useCanEditCocktailMock.mockReturnValue(false);
+    const user = userEvent.setup();
+    render(<CocktailDetailPage />);
+
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    expect(backMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows an Edit link to /cocktails/{id}/edit only when the user has permission", () => {
+    useCocktailMock.mockReturnValue({ data: cocktail(), isLoading: false, isError: false });
+    useCanEditCocktailMock.mockReturnValue(true);
+    render(<CocktailDetailPage />);
+
+    expect(screen.getByRole("link", { name: "Edit" })).toHaveAttribute(
+      "href",
+      "/cocktails/11111111-1111-4111-8111-111111111111/edit",
+    );
+  });
+
+  it("hides the Edit link when the user lacks permission", () => {
+    useCocktailMock.mockReturnValue({ data: cocktail(), isLoading: false, isError: false });
+    useCanEditCocktailMock.mockReturnValue(false);
+    render(<CocktailDetailPage />);
+
+    expect(screen.queryByRole("link", { name: "Edit" })).not.toBeInTheDocument();
   });
 });

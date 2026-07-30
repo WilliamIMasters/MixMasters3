@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createCocktailSchema, toCreateCocktailRequest } from "./create-cocktail-schema";
+import { createCocktailSchema, toCreateCocktailRequest, toUpdateCocktailRequest } from "./create-cocktail-schema";
 
 const VALID = {
   name: "Old Fashioned",
@@ -86,5 +86,25 @@ describe("toCreateCocktailRequest", () => {
       ownerContext: { kind: "org", orgId: "33333333-3333-4333-8333-333333333333" },
     });
     expect(toCreateCocktailRequest(org).org_id).toBe("33333333-3333-4333-8333-333333333333");
+  });
+});
+
+describe("toUpdateCocktailRequest", () => {
+  it("has no org_id field -- ownership isn't editable via this request", () => {
+    const values = createCocktailSchema.parse(VALID);
+    expect(toUpdateCocktailRequest(values)).not.toHaveProperty("org_id");
+  });
+
+  it("carries an existing collectionId through so it isn't silently cleared on save", () => {
+    const values = createCocktailSchema.parse({
+      ...VALID,
+      collectionId: "44444444-4444-4444-8444-444444444444",
+    });
+    expect(toUpdateCocktailRequest(values).collection_id).toBe("44444444-4444-4444-8444-444444444444");
+  });
+
+  it("defaults collection_id to null when the cocktail has no collection", () => {
+    const values = createCocktailSchema.parse(VALID);
+    expect(toUpdateCocktailRequest(values).collection_id).toBeNull();
   });
 });

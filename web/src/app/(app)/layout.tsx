@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import { BrandMark } from "@/components/brand-mark";
 import { OfflineBanner } from "@/components/offline-banner";
@@ -9,11 +9,19 @@ import { OrgSwitcher } from "@/components/org-switcher";
 import { BottomNav } from "@/components/shell/bottom-nav";
 import { Fab } from "@/components/shell/fab";
 import { JiggerLine } from "@/components/ui/jigger-line";
+import { usePageTitle } from "@/hooks/use-page-title";
+import { usePublishElementHeight } from "@/hooks/use-publish-element-height";
 import { useAuthStore } from "@/lib/auth-store";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const isAuthenticated = useAuthStore((s) => Boolean(s.accessToken));
+  const pageTitle = usePageTitle();
+  const headerRef = useRef<HTMLElement>(null);
+  // Published so a page's own sticky sub-header (e.g. the Browse page's
+  // search bar) can dock directly below this one without a hardcoded guess
+  // -- this header's real height varies (offline banner, org switcher).
+  usePublishElementHeight(headerRef, "--app-header-height");
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -28,10 +36,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col">
       {/* Page-level utility (brand, offline status, org context) -- primary
-          navigation lives in BottomNav below, not here. */}
-      <header className="flex flex-col">
+          navigation lives in BottomNav below, not here. Sticky so it (and a
+          page's own sticky sub-header, if any) stay visible on scroll. */}
+      <header ref={headerRef} className="sticky top-0 z-(--z-sticky) flex flex-col bg-background">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-6 py-3">
-          <BrandMark />
+          <BrandMark label={pageTitle} />
           <div className="flex flex-wrap items-center gap-4">
             <OfflineBanner />
             <OrgSwitcher />
