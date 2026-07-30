@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import type { components } from "@/generated";
@@ -89,7 +90,7 @@ describe("CocktailsPage", () => {
     expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
   });
 
-  it("disables filters and Next, and shows an offline note, while serving from cache", () => {
+  it("disables filters and Next, and shows an offline note, while serving from cache", async () => {
     searchMock.mockReturnValue({
       items: [cocktail({ id: "1", name: "Cached Drink" })],
       isLoading: false,
@@ -98,13 +99,40 @@ describe("CocktailsPage", () => {
       isReady: true,
     });
 
+    const user = userEvent.setup();
     render(<CocktailsPage />);
 
     expect(screen.getByText(/showing the last cached results/i)).toBeVisible();
-    expect(screen.getByLabelText("Name")).toBeDisabled();
+    expect(screen.getByLabelText("Search")).toBeDisabled();
+
+    await user.click(screen.getByRole("button", { name: "Filters" }));
     expect(screen.getByLabelText("Tag")).toBeDisabled();
     expect(screen.getByRole("button", { name: "Shaken" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+  });
+
+  it("keeps every filter control hidden until the Filters toggle is opened", async () => {
+    searchMock.mockReturnValue({
+      items: [cocktail({ id: "1", name: "Only Drink" })],
+      isLoading: false,
+      isError: false,
+      isServingFromCache: false,
+      isReady: true,
+    });
+
+    const user = userEvent.setup();
+    render(<CocktailsPage />);
+
+    const toggle = screen.getByRole("button", { name: "Filters" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByLabelText("Tag")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Shaken" })).not.toBeInTheDocument();
+
+    await user.click(toggle);
+
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByLabelText("Tag")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Shaken" })).toBeVisible();
   });
 
   it("shows nothing result-wise while loading and not yet ready", () => {

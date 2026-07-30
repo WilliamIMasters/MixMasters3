@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -29,20 +31,26 @@ export function CocktailSearchResults({ items, page, onPageChange, nextDisabled 
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((cocktail) => (
-            <Card key={cocktail.id}>
-              <CardHeader>
-                <CardTitle className="flex items-center justify-between gap-2">
-                  <span>{cocktail.name}</span>
-                  {cocktail.is_classic && <Badge>Classic</Badge>}
-                </CardTitle>
-              </CardHeader>
-              {(cocktail.method || cocktail.glassware) && (
-                <CardContent className="flex flex-col gap-1 text-sm text-muted-foreground">
-                  {cocktail.method && <span>{cocktail.method}</span>}
-                  {cocktail.glassware && <span>{cocktail.glassware}</span>}
-                </CardContent>
-              )}
-            </Card>
+            <Link
+              key={cocktail.id}
+              href={`/cocktails/${cocktail.id}`}
+              className="rounded-xl outline-none focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+            >
+              <Card className="transition-colors duration-(--duration-fast) hover:ring-ring/40">
+                <CardHeader>
+                  <CardTitle className="flex items-center justify-between gap-2">
+                    <span>{cocktail.name}</span>
+                    {cocktail.is_classic && <Badge>Classic</Badge>}
+                  </CardTitle>
+                </CardHeader>
+                {(cocktail.method || cocktail.glassware) && (
+                  <CardContent className="flex flex-col gap-1 text-sm text-muted-foreground">
+                    {cocktail.method && <span>{cocktail.method}</span>}
+                    {cocktail.glassware && <span>{cocktail.glassware}</span>}
+                  </CardContent>
+                )}
+              </Card>
+            </Link>
           ))}
         </div>
       )}

@@ -155,8 +155,10 @@ export function CreateCocktailForm() {
       {/* Sticky on mobile (thumb-reachable, docs/design-system.md's
           "Primary actions on mobile" rule), a normal inline block from the
           --bp-desktop breakpoint up, where the doc says the sticky bar
-          "becomes a normal inline action row." */}
-      <div className="sticky bottom-0 z-(--z-sticky) flex flex-col gap-2 border-t border-border bg-background py-3 lg:static lg:border-0 lg:bg-transparent lg:py-0">
+          "becomes a normal inline action row." bottom-16 (not bottom-0)
+          docks it directly above the global BottomNav (h-16) instead of
+          underneath it. */}
+      <div className="sticky bottom-16 z-(--z-sticky) flex flex-col gap-2 border-t border-border bg-background py-3 lg:static lg:border-0 lg:bg-transparent lg:py-0">
         {!isOnline && (
           <p className="text-sm text-muted-foreground">You&apos;re offline — connect to save this cocktail.</p>
         )}

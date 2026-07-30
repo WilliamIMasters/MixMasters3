@@ -43,6 +43,65 @@ for (const viewport of VIEWPORTS) {
       });
     });
 
+    test("home screen with Cocktail of the Week, bottom nav, and FAB", async ({ page }) => {
+      await registerFreshUser(page, { emailPrefix: `design-review-home-${viewport.name}`, username: "reviewer" });
+      // fullPage: false -- this screen is about the bottom nav/FAB's fixed
+      // position over the viewport, which a stitched fullPage capture
+      // would misrepresent the same way noted below for the sticky bar.
+      await page.screenshot({
+        path: `e2e/design-review-screenshots/home-${viewport.name}.png`,
+        fullPage: false,
+      });
+    });
+
+    test("search screen with filters expanded", async ({ page }) => {
+      await registerFreshUser(page, {
+        emailPrefix: `design-review-filters-${viewport.name}`,
+        username: "reviewer",
+      });
+      await page.goto("/cocktails");
+      await page.getByRole("button", { name: "Filters" }).click();
+      await page.screenshot({
+        path: `e2e/design-review-screenshots/search-filters-open-${viewport.name}.png`,
+        fullPage: true,
+      });
+    });
+
+    test("cocktail detail screen", async ({ page }) => {
+      await registerFreshUser(page, {
+        emailPrefix: `design-review-detail-${viewport.name}`,
+        username: "reviewer",
+      });
+      await page.goto(`/cocktails?scope=all&name=${encodeURIComponent("Old Fashioned")}`);
+      await page.locator("[data-slot='card']", { hasText: "Old Fashioned" }).click();
+      await page.waitForURL(/\/cocktails\/[^/]+$/);
+      await page.screenshot({
+        path: `e2e/design-review-screenshots/cocktail-detail-${viewport.name}.png`,
+        fullPage: true,
+      });
+    });
+
+    test("My Orgs screen", async ({ page }) => {
+      await registerFreshUser(page, { emailPrefix: `design-review-orgs-${viewport.name}`, username: "reviewer" });
+      await page.goto("/orgs");
+      await page.screenshot({
+        path: `e2e/design-review-screenshots/orgs-${viewport.name}.png`,
+        fullPage: true,
+      });
+    });
+
+    test("My Profile screen", async ({ page }) => {
+      await registerFreshUser(page, {
+        emailPrefix: `design-review-profile-${viewport.name}`,
+        username: "reviewer",
+      });
+      await page.goto("/profile");
+      await page.screenshot({
+        path: `e2e/design-review-screenshots/profile-${viewport.name}.png`,
+        fullPage: true,
+      });
+    });
+
     test("create cocktail screen", async ({ page }) => {
       await registerFreshUser(page, {
         emailPrefix: `design-review-create-${viewport.name}`,
