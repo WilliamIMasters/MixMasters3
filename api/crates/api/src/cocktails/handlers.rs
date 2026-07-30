@@ -113,6 +113,7 @@ pub struct CocktailResponse {
     pub collection_id: Option<Uuid>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
+    pub is_classic: bool,
     pub ingredients: Vec<IngredientLineResponse>,
 }
 
@@ -135,6 +136,7 @@ fn to_response(
         collection_id: c.collection_id,
         created_at: c.created_at,
         updated_at: c.updated_at,
+        is_classic: c.is_classic,
         ingredients: ingredients.into_iter().map(Into::into).collect(),
     }
 }

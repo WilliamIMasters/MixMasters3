@@ -265,6 +265,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             ingredients: components["schemas"]["IngredientLineResponse"][];
+            is_classic: boolean;
             method?: string | null;
             name: string;
             /** Format: uuid */

@@ -21,6 +21,7 @@ pub struct Cocktail {
     pub collection_id: Option<Uuid>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
+    pub is_classic: bool,
 }
 
 #[derive(Debug, Clone, sqlx::FromRow)]
@@ -110,7 +111,8 @@ pub async fn create(
         r#"
         INSERT INTO cocktails (name, description, method, glassware, ice, garnish, prep_notes, tags, owner_id, org_id, collection_id)
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-        RETURNING id, name, description, method, glassware, ice, garnish, prep_notes, tags, owner_id, org_id, collection_id, created_at, updated_at
+        RETURNING id, name, description, method, glassware, ice, garnish, prep_notes, tags, owner_id, org_id, collection_id, created_at, updated_at,
+          COALESCE((SELECT o.org_type = 'system' FROM orgs o WHERE o.id = cocktails.org_id), false) AS "is_classic!"
         "#,
         fields.name,
         fields.description,
@@ -138,7 +140,8 @@ pub async fn find_by_id(pool: &DbPool, id: Uuid) -> Result<Option<Cocktail>, DbE
     sqlx::query_as!(
         Cocktail,
         r#"
-        SELECT id, name, description, method, glassware, ice, garnish, prep_notes, tags, owner_id, org_id, collection_id, created_at, updated_at
+        SELECT id, name, description, method, glassware, ice, garnish, prep_notes, tags, owner_id, org_id, collection_id, created_at, updated_at,
+          COALESCE((SELECT o.org_type = 'system' FROM orgs o WHERE o.id = cocktails.org_id), false) AS "is_classic!"
         FROM cocktails WHERE id = $1
         "#,
         id,
@@ -158,7 +161,8 @@ pub async fn find_by_org_and_name(
     sqlx::query_as!(
         Cocktail,
         r#"
-        SELECT id, name, description, method, glassware, ice, garnish, prep_notes, tags, owner_id, org_id, collection_id, created_at, updated_at
+        SELECT id, name, description, method, glassware, ice, garnish, prep_notes, tags, owner_id, org_id, collection_id, created_at, updated_at,
+          COALESCE((SELECT o.org_type = 'system' FROM orgs o WHERE o.id = cocktails.org_id), false) AS "is_classic!"
         FROM cocktails WHERE org_id = $1 AND name = $2
         "#,
         org_id,
@@ -202,7 +206,8 @@ pub async fn update(
             name = $2, description = $3, method = $4, glassware = $5, ice = $6,
             garnish = $7, prep_notes = $8, tags = $9, collection_id = $10, updated_at = now()
         WHERE id = $1
-        RETURNING id, name, description, method, glassware, ice, garnish, prep_notes, tags, owner_id, org_id, collection_id, created_at, updated_at
+        RETURNING id, name, description, method, glassware, ice, garnish, prep_notes, tags, owner_id, org_id, collection_id, created_at, updated_at,
+          COALESCE((SELECT o.org_type = 'system' FROM orgs o WHERE o.id = cocktails.org_id), false) AS "is_classic!"
         "#,
         id,
         fields.name,
@@ -317,7 +322,8 @@ pub async fn search(
         SearchScope::Mine { owner_id } => sqlx::query_as!(
             Cocktail,
             r#"
-            SELECT id, name, description, method, glassware, ice, garnish, prep_notes, tags, owner_id, org_id, collection_id, created_at, updated_at
+            SELECT id, name, description, method, glassware, ice, garnish, prep_notes, tags, owner_id, org_id, collection_id, created_at, updated_at,
+              COALESCE((SELECT o.org_type = 'system' FROM orgs o WHERE o.id = cocktails.org_id), false) AS "is_classic!"
             FROM cocktails
             WHERE owner_id = $1
               AND ($2::text IS NULL OR name ILIKE '%' || $2 || '%')
@@ -353,7 +359,8 @@ pub async fn search(
         SearchScope::Org { org_id } => sqlx::query_as!(
             Cocktail,
             r#"
-            SELECT id, name, description, method, glassware, ice, garnish, prep_notes, tags, owner_id, org_id, collection_id, created_at, updated_at
+            SELECT id, name, description, method, glassware, ice, garnish, prep_notes, tags, owner_id, org_id, collection_id, created_at, updated_at,
+              COALESCE((SELECT o.org_type = 'system' FROM orgs o WHERE o.id = cocktails.org_id), false) AS "is_classic!"
             FROM cocktails
             WHERE org_id = $1
               AND ($2::text IS NULL OR name ILIKE '%' || $2 || '%')
@@ -389,7 +396,8 @@ pub async fn search(
         SearchScope::All { owner_id, org_ids } => sqlx::query_as!(
             Cocktail,
             r#"
-            SELECT id, name, description, method, glassware, ice, garnish, prep_notes, tags, owner_id, org_id, collection_id, created_at, updated_at
+            SELECT id, name, description, method, glassware, ice, garnish, prep_notes, tags, owner_id, org_id, collection_id, created_at, updated_at,
+              COALESCE((SELECT o.org_type = 'system' FROM orgs o WHERE o.id = cocktails.org_id), false) AS "is_classic!"
             FROM cocktails
             WHERE (owner_id = $1 OR org_id = ANY($2))
               AND ($3::text IS NULL OR name ILIKE '%' || $3 || '%')

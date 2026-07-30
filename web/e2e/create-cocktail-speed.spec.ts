@@ -1,24 +1,13 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
-/**
- * Setup only -- not part of either timed scenario below. The #1 UX
- * requirement (docs/architecture.md "Cocktail Creation -- Speed
- * Requirements") is about the create-cocktail screen itself, not
- * registration.
- */
-async function registerFreshUser(page: Page) {
-  const email = `speed-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`;
-  await page.goto("/register");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Username").fill("speedtester");
-  await page.getByLabel("Password").fill("password12345");
-  await page.getByRole("button", { name: "Create account" }).click();
-  await page.waitForURL("/");
-}
+import { registerFreshUser } from "./helpers";
 
 test.describe("create-cocktail speed", () => {
   test("a full spec is creatable via keyboard only in under 60 seconds", async ({ page }) => {
-    await registerFreshUser(page);
+    // The #1 UX requirement (docs/architecture.md "Cocktail Creation --
+    // Speed Requirements") is about the create-cocktail screen itself, not
+    // registration -- registerFreshUser is setup, not part of the timed run.
+    await registerFreshUser(page, { emailPrefix: "speed", username: "speedtester" });
     await page.goto("/cocktails/new");
 
     // No .click() from here on -- every interaction is a keyboard action on
@@ -68,7 +57,7 @@ test.describe("create-cocktail speed", () => {
   });
 
   test("ingredient autocomplete renders a suggestion in under 200ms", async ({ page }) => {
-    await registerFreshUser(page);
+    await registerFreshUser(page, { emailPrefix: "speed", username: "speedtester" });
     await page.goto("/cocktails/new");
     await page.getByRole("button", { name: "Add ingredient line" }).click();
 

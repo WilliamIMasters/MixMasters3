@@ -1,0 +1,90 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+import type { components } from "@/generated";
+
+import CocktailsPage from "./page";
+
+type CocktailResult = components["schemas"]["CocktailResponse"];
+
+const { searchMock, replaceMock } = vi.hoisted(() => ({
+  searchMock: vi.fn(),
+  replaceMock: vi.fn(),
+}));
+
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ replace: replaceMock }),
+  usePathname: () => "/cocktails",
+}));
+
+vi.mock("@/hooks/use-cocktail-search", () => ({
+  useCocktailSearch: searchMock,
+}));
+
+vi.mock("@/hooks/use-ingredient-catalog", () => ({
+  useIngredientCatalog: () => ({ ingredients: [], isReady: true }),
+}));
+
+vi.mock("@/hooks/use-ingredient-search", () => ({
+  useIngredientSearch: () => ({ results: [], hasCatalogData: true }),
+}));
+
+vi.mock("@/lib/auth-store", () => ({
+  useAuthStore: (selector: (s: { currentOrgId: string | null }) => unknown) =>
+    selector({ currentOrgId: "org-1" }),
+}));
+
+function cocktail(overrides: Partial<CocktailResult>): CocktailResult {
+  return {
+    id: crypto.randomUUID(),
+    name: "Drink",
+    tags: [],
+    ingredients: [],
+    is_classic: false,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    ...overrides,
+  };
+}
+
+describe("CocktailsPage", () => {
+  it("renders the Classic badge only on is_classic items, with Prev disabled and Next enabled on a full page", () => {
+    searchMock.mockReturnValue({
+      data: {
+        page: 1,
+        items: [
+          cocktail({ id: "1", name: "Old Fashioned", is_classic: true }),
+          cocktail({ id: "2", name: "My Own Drink", is_classic: false }),
+          ...Array.from({ length: 18 }, (_, i) => cocktail({ id: `filler-${i}`, name: `Filler ${i}` })),
+        ],
+      },
+      isLoading: false,
+      isError: false,
+    });
+
+    render(<CocktailsPage />);
+
+    const oldFashionedCard = screen.getByText("Old Fashioned").closest("div[data-slot='card']");
+    expect(oldFashionedCard).not.toBeNull();
+    expect(oldFashionedCard!.querySelector("[data-slot='badge']")).toHaveTextContent("Classic");
+
+    const myOwnCard = screen.getByText("My Own Drink").closest("div[data-slot='card']");
+    expect(myOwnCard!.querySelector("[data-slot='badge']")).toBeNull();
+
+    expect(screen.getByRole("button", { name: "Prev" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Next" })).toBeEnabled();
+  });
+
+  it("disables Next on a partial (< page size) page", () => {
+    searchMock.mockReturnValue({
+      data: { page: 1, items: [cocktail({ id: "1", name: "Only Drink" })] },
+      isLoading: false,
+      isError: false,
+    });
+
+    render(<CocktailsPage />);
+
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+  });
+});

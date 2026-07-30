@@ -1,0 +1,118 @@
+"use client";
+
+import { Suspense } from "react";
+
+import { ChipSelect, type ChipOption } from "@/components/cocktails/chip-select";
+import { CocktailSearchResults } from "@/components/cocktails/cocktail-search-results";
+import { IngredientCombobox } from "@/components/cocktails/ingredient-combobox";
+import { IngredientMultiPicker } from "@/components/cocktails/ingredient-multi-picker";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useCocktailSearch } from "@/hooks/use-cocktail-search";
+import { useCocktailSearchParams } from "@/hooks/use-cocktail-search-params";
+import { useIngredientCatalog } from "@/hooks/use-ingredient-catalog";
+import { useAuthStore } from "@/lib/auth-store";
+import type { CocktailSearchScope } from "@/lib/cocktail-search-params";
+import { GLASSWARE_OPTIONS, METHOD_OPTIONS } from "@/lib/cocktail-options";
+
+const SCOPE_OPTIONS: { value: CocktailSearchScope; label: string }[] = [
+  { value: "mine", label: "My Specs" },
+  { value: "org", label: "Org Specs" },
+  { value: "all", label: "All" },
+];
+
+function CocktailSearchPageContent() {
+  const { filters, setFilters, setPage } = useCocktailSearchParams();
+  const currentOrgId = useAuthStore((s) => s.currentOrgId);
+  const { ingredients } = useIngredientCatalog();
+  const { data, isLoading, isError } = useCocktailSearch(filters);
+
+  const ingredientName = (id: string) => ingredients.find((i) => i.id === id)?.name ?? id;
+
+  const scopeOptions: ChipOption<CocktailSearchScope>[] = SCOPE_OPTIONS.map((option) => ({
+    ...option,
+    disabled: option.value === "org" && !currentOrgId,
+    disabledReason: option.value === "org" && !currentOrgId ? "Select an org first" : undefined,
+  }));
+
+  return (
+    <div className="flex max-w-3xl flex-col gap-6">
+      <h1 className="text-2xl font-semibold">Browse cocktails</h1>
+
+      <ChipSelect
+        label="Scope"
+        options={scopeOptions}
+        value={filters.scope}
+        onChange={(value) => setFilters({ scope: value ?? "mine" })}
+      />
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="search-name">Name</Label>
+          <Input
+            id="search-name"
+            defaultValue={filters.name ?? ""}
+            onChange={(e) => setFilters({ name: e.target.value || undefined })}
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="search-tag">Tag</Label>
+          <Input
+            id="search-tag"
+            defaultValue={filters.tag ?? ""}
+            onChange={(e) => setFilters({ tag: e.target.value || undefined })}
+          />
+        </div>
+      </div>
+
+      <ChipSelect
+        label="Method"
+        options={METHOD_OPTIONS.map((m) => ({ value: m, label: m }))}
+        value={filters.method as (typeof METHOD_OPTIONS)[number] | undefined}
+        onChange={(value) => setFilters({ method: value })}
+      />
+      <ChipSelect
+        label="Glassware"
+        options={GLASSWARE_OPTIONS.map((g) => ({ value: g, label: g }))}
+        value={filters.glassware as (typeof GLASSWARE_OPTIONS)[number] | undefined}
+        onChange={(value) => setFilters({ glassware: value })}
+      />
+
+      <div className="flex flex-col gap-1.5">
+        <Label>Ingredient</Label>
+        {filters.ingredient && (
+          <p className="text-sm text-muted-foreground">Selected: {ingredientName(filters.ingredient)}</p>
+        )}
+        <IngredientCombobox
+          aria-label="Search ingredient"
+          onItemSelect={({ ingredientId }) => setFilters({ ingredient: ingredientId })}
+        />
+      </div>
+
+      <IngredientMultiPicker
+        label="Must include"
+        selected={filters.must.map((id) => ({ ingredientId: id, ingredientName: ingredientName(id) }))}
+        onAdd={(ingredient) => setFilters({ must: [...filters.must, ingredient.ingredientId] })}
+        onRemove={(id) => setFilters({ must: filters.must.filter((m) => m !== id) })}
+      />
+      <IngredientMultiPicker
+        label="Can include"
+        selected={filters.can.map((id) => ({ ingredientId: id, ingredientName: ingredientName(id) }))}
+        onAdd={(ingredient) => setFilters({ can: [...filters.can, ingredient.ingredientId] })}
+        onRemove={(id) => setFilters({ can: filters.can.filter((c) => c !== id) })}
+      />
+
+      {isLoading && <p className="text-sm text-muted-foreground">Loading...</p>}
+      {isError && <p className="text-sm text-destructive">Failed to load results.</p>}
+      {data && <CocktailSearchResults items={data.items} page={filters.page} onPageChange={setPage} />}
+    </div>
+  );
+}
+
+export default function CocktailsPage() {
+  return (
+    <Suspense>
+      <CocktailSearchPageContent />
+    </Suspense>
+  );
+}

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        SELECT id, name, description, method, glassware, ice, garnish, prep_notes, tags, owner_id, org_id, collection_id, created_at, updated_at\n        FROM cocktails WHERE org_id = $1 AND name = $2\n        ",
+  "query": "\n            SELECT id, name, description, method, glassware, ice, garnish, prep_notes, tags, owner_id, org_id, collection_id, created_at, updated_at,\n              COALESCE((SELECT o.org_type = 'system' FROM orgs o WHERE o.id = cocktails.org_id), false) AS \"is_classic!\"\n            FROM cocktails\n            WHERE owner_id = $1\n              AND ($2::text IS NULL OR name ILIKE '%' || $2 || '%')\n              AND ($3::text IS NULL OR glassware = $3)\n              AND ($4::text IS NULL OR method = $4)\n              AND ($5::text IS NULL OR tags @> ARRAY[$5]::text[])\n              AND ($6::uuid[] IS NULL OR EXISTS (\n                    SELECT 1 FROM cocktail_ingredients ci WHERE ci.cocktail_id = cocktails.id AND ci.ingredient_id = ANY($6)\n                  ))\n              AND ($7::uuid[] IS NULL OR id = ANY($7))\n            ORDER BY\n              CASE WHEN $8::uuid[] IS NULL THEN 0 ELSE (\n                SELECT count(*) FROM cocktail_ingredients ci WHERE ci.cocktail_id = cocktails.id AND ci.ingredient_id = ANY($8)\n              ) END DESC,\n              name ASC\n            LIMIT $9 OFFSET $10\n            ",
   "describe": {
     "columns": [
       {
@@ -72,12 +72,25 @@
         "ordinal": 13,
         "name": "updated_at",
         "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 14,
+        "name": "is_classic!",
+        "type_info": "Bool"
       }
     ],
     "parameters": {
       "Left": [
         "Uuid",
-        "Text"
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "UuidArray",
+        "UuidArray",
+        "UuidArray",
+        "Int8",
+        "Int8"
       ]
     },
     "nullable": [
@@ -94,8 +107,9 @@
       true,
       true,
       false,
-      false
+      false,
+      null
     ]
   },
-  "hash": "4fcb6d21dcd93e2ffa1cd46d9a8782cb477a9df59c65bb0a6cdf45c8ef1105c2"
+  "hash": "26abc424acf825595698b4133009c6de26e712619315e0a3633009f8c6bb150c"
 }

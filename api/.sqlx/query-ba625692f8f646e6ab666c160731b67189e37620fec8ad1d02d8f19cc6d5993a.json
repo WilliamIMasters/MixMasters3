@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        UPDATE cocktails SET\n            name = $2, description = $3, method = $4, glassware = $5, ice = $6,\n            garnish = $7, prep_notes = $8, tags = $9, collection_id = $10, updated_at = now()\n        WHERE id = $1\n        RETURNING id, name, description, method, glassware, ice, garnish, prep_notes, tags, owner_id, org_id, collection_id, created_at, updated_at\n        ",
+  "query": "\n        SELECT id, name, description, method, glassware, ice, garnish, prep_notes, tags, owner_id, org_id, collection_id, created_at, updated_at,\n          COALESCE((SELECT o.org_type = 'system' FROM orgs o WHERE o.id = cocktails.org_id), false) AS \"is_classic!\"\n        FROM cocktails WHERE org_id = $1 AND name = $2\n        ",
   "describe": {
     "columns": [
       {
@@ -72,20 +72,17 @@
         "ordinal": 13,
         "name": "updated_at",
         "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 14,
+        "name": "is_classic!",
+        "type_info": "Bool"
       }
     ],
     "parameters": {
       "Left": [
         "Uuid",
-        "Text",
-        "Text",
-        "Text",
-        "Text",
-        "Text",
-        "Text",
-        "Text",
-        "TextArray",
-        "Uuid"
+        "Text"
       ]
     },
     "nullable": [
@@ -102,8 +99,9 @@
       true,
       true,
       false,
-      false
+      false,
+      null
     ]
   },
-  "hash": "e0871d00f8819f2aa084a9d977a2f39dad0ba3ddac9ce084de71dccfdce07c9d"
+  "hash": "ba625692f8f646e6ab666c160731b67189e37620fec8ad1d02d8f19cc6d5993a"
 }

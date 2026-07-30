@@ -59,6 +59,17 @@ fn names(items: &Value) -> Vec<String> {
         .collect()
 }
 
+fn is_classic_by_name(items: &Value, name: &str) -> bool {
+    items
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["name"].as_str() == Some(name))
+        .unwrap_or_else(|| panic!("{name} not found in results"))["is_classic"]
+        .as_bool()
+        .unwrap()
+}
+
 #[tokio::test]
 async fn search_mine_returns_only_owned_cocktails() {
     let (state, _pg, _redis) = test_state().await;
@@ -144,6 +155,10 @@ async fn search_all_includes_personal_org_and_system_org_without_special_casing(
     assert!(found.contains(&"My Personal Drink".to_string()));
     assert!(found.contains(&"My Org Drink".to_string()));
     assert!(found.contains(&"Old Fashioned".to_string()), "{found:?}");
+
+    assert!(is_classic_by_name(&body["items"], "Old Fashioned"));
+    assert!(!is_classic_by_name(&body["items"], "My Personal Drink"));
+    assert!(!is_classic_by_name(&body["items"], "My Org Drink"));
 }
 
 #[tokio::test]

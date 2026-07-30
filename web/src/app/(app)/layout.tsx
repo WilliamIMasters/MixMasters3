@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
@@ -32,7 +33,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col">
       <header className="flex items-center justify-between border-b px-6 py-3">
-        <span className="font-semibold">Cocktail Spec App</span>
+        <div className="flex items-center gap-4">
+          <span className="font-semibold">Cocktail Spec App</span>
+          <Link href="/cocktails" className="text-sm font-medium text-muted-foreground hover:text-foreground">
+            Browse
+          </Link>
+        </div>
         <div className="flex items-center gap-4">
           <OrgSwitcher />
           <span className="text-sm text-muted-foreground">{user?.username}</span>

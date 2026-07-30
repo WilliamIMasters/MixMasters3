@@ -3,7 +3,7 @@ export default function HomePage() {
     <div>
       <h1 className="text-2xl font-semibold">Welcome</h1>
       <p className="text-muted-foreground">
-        Cocktail creation and search land in milestones 8 and 9.
+        Create a new spec, or browse My Specs, Org Specs, and Mix Masters Classics.
       </p>
     </div>
   );
