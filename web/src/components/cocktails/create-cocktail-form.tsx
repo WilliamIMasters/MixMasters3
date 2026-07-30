@@ -84,7 +84,7 @@ export function CreateCocktailForm() {
         <Label htmlFor="name">Name</Label>
         <Input id="name" {...register("name")} />
         {formState.errors.name && (
-          <p className="text-sm text-destructive">{formState.errors.name.message}</p>
+          <p className="text-sm text-destructive-text">{formState.errors.name.message}</p>
         )}
       </div>
 
@@ -122,7 +122,7 @@ export function CreateCocktailForm() {
 
       <IngredientLineEditor control={control} register={register} setValue={setValue} />
       {formState.errors.ingredients && (
-        <p className="text-sm text-destructive">
+        <p className="text-sm text-destructive-text">
           {formState.errors.ingredients.message ?? "At least one ingredient is required"}
         </p>
       )}
@@ -152,13 +152,19 @@ export function CreateCocktailForm() {
         />
       </div>
 
-      {!isOnline && (
-        <p className="text-sm text-muted-foreground">You&apos;re offline — connect to save this cocktail.</p>
-      )}
-      {submitError && <p className="text-sm text-destructive">{submitError}</p>}
-      <Button type="submit" disabled={createCocktail.isPending || !isOnline}>
-        {createCocktail.isPending ? "Saving..." : "Save cocktail"}
-      </Button>
+      {/* Sticky on mobile (thumb-reachable, docs/design-system.md's
+          "Primary actions on mobile" rule), a normal inline block from the
+          --bp-desktop breakpoint up, where the doc says the sticky bar
+          "becomes a normal inline action row." */}
+      <div className="sticky bottom-0 z-(--z-sticky) flex flex-col gap-2 border-t border-border bg-background py-3 lg:static lg:border-0 lg:bg-transparent lg:py-0">
+        {!isOnline && (
+          <p className="text-sm text-muted-foreground">You&apos;re offline — connect to save this cocktail.</p>
+        )}
+        {submitError && <p className="text-sm text-destructive-text">{submitError}</p>}
+        <Button type="submit" disabled={createCocktail.isPending || !isOnline}>
+          {createCocktail.isPending ? "Saving..." : "Save cocktail"}
+        </Button>
+      </div>
     </form>
   );
 }

@@ -42,5 +42,38 @@ for (const viewport of VIEWPORTS) {
         fullPage: true,
       });
     });
+
+    test("create cocktail screen", async ({ page }) => {
+      await registerFreshUser(page, {
+        emailPrefix: `design-review-create-${viewport.name}`,
+        username: "reviewer",
+      });
+      await page.goto("/cocktails/new");
+      // Two rows, so the jigger-line divider between them (not around them)
+      // and the mono/tabular-nums quantity styling are both visible.
+      await page.getByRole("button", { name: "Add ingredient line" }).click();
+      await page.getByRole("button", { name: "Add ingredient line" }).click();
+      await page.getByLabel("Qty").first().fill("60");
+      await page.getByLabel("Unit").first().fill("ml");
+      await page.screenshot({
+        path: `e2e/design-review-screenshots/create-cocktail-${viewport.name}.png`,
+        fullPage: true,
+      });
+
+      // fullPage screenshots stitch the whole scrollable page into one
+      // artificially-tall viewport, which pins `position: sticky` elements
+      // to the bottom of *that*, not their true in-scroll position -- a
+      // real but misleading artifact of the capture method, not the
+      // product. A viewport-sized shot after a partial scroll shows the
+      // mobile sticky action bar the way a user actually sees it, correctly
+      // overlaying content beneath it rather than displacing it.
+      if (viewport.name === "mobile-390") {
+        await page.evaluate(() => window.scrollTo(0, 400));
+        await page.screenshot({
+          path: `e2e/design-review-screenshots/create-cocktail-${viewport.name}-scrolled.png`,
+          fullPage: false,
+        });
+      }
+    });
   });
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { Fragment } from "react";
 import {
   useFieldArray,
   useWatch,
@@ -10,6 +11,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { JiggerLine } from "@/components/ui/jigger-line";
 import { Label } from "@/components/ui/label";
 import type { CreateCocktailFormValues } from "@/lib/create-cocktail-schema";
 
@@ -28,18 +30,23 @@ export function IngredientLineEditor({ control, register, setValue }: Ingredient
     <div className="flex flex-col gap-3">
       <span className="text-sm font-medium">Ingredients</span>
       {fields.map((field, index) => (
-        <IngredientLineRow
-          key={field.id}
-          control={control}
-          register={register}
-          setValue={setValue}
-          index={index}
-          canMoveUp={index > 0}
-          canMoveDown={index < fields.length - 1}
-          onMoveUp={() => swap(index, index - 1)}
-          onMoveDown={() => swap(index, index + 1)}
-          onRemove={() => remove(index)}
-        />
+        <Fragment key={field.id}>
+          {/* Between rows, not around them -- the jigger-line motif's own
+              stated ideal use case (docs/design-system.md), replacing what
+              a per-row border used to do structurally. */}
+          {index > 0 && <JiggerLine />}
+          <IngredientLineRow
+            control={control}
+            register={register}
+            setValue={setValue}
+            index={index}
+            canMoveUp={index > 0}
+            canMoveDown={index < fields.length - 1}
+            onMoveUp={() => swap(index, index - 1)}
+            onMoveDown={() => swap(index, index + 1)}
+            onRemove={() => remove(index)}
+          />
+        </Fragment>
       ))}
       <Button
         type="button"
@@ -78,9 +85,9 @@ function IngredientLineRow({
   const ingredientName = useWatch({ control, name: `ingredients.${index}.ingredientName` });
 
   return (
-    <div className="flex flex-wrap items-end gap-2 rounded-lg border border-input p-2">
+    <div className="flex flex-wrap items-end gap-2 py-1">
       <div className="min-w-48 flex-1">
-        <Label>{ingredientName || `Ingredient ${index + 1}`}</Label>
+        <Label className="text-xs text-muted-foreground">{ingredientName || `Ingredient ${index + 1}`}</Label>
         <IngredientCombobox
           aria-label={`Search ingredient for line ${index + 1}`}
           onItemSelect={({ ingredientId, ingredientName: name }) => {
@@ -91,17 +98,29 @@ function IngredientLineRow({
       </div>
       <div className="w-20">
         <Label htmlFor={`ingredient-${index}-qty`}>Qty</Label>
-        <Input id={`ingredient-${index}-qty`} inputMode="decimal" {...register(`ingredients.${index}.qty`)} />
+        {/* docs/design-system.md "Tabular data formatting rules": mono
+            face + tabular-nums, right-aligned quantity. */}
+        <Input
+          id={`ingredient-${index}-qty`}
+          inputMode="decimal"
+          className="text-right font-mono tabular-nums"
+          {...register(`ingredients.${index}.qty`)}
+        />
       </div>
       <div className="w-24">
         <Label htmlFor={`ingredient-${index}-unit`}>Unit</Label>
-        <Input id={`ingredient-${index}-unit`} {...register(`ingredients.${index}.unit`)} />
+        {/* Left-aligned is Input's default -- only the mono face is new here. */}
+        <Input id={`ingredient-${index}-unit`} className="font-mono" {...register(`ingredients.${index}.unit`)} />
       </div>
       <div className="min-w-32 flex-1">
         <Label htmlFor={`ingredient-${index}-notes`}>Notes</Label>
         <Input id={`ingredient-${index}-notes`} {...register(`ingredients.${index}.notes`)} />
       </div>
-      <div className="flex gap-1">
+      {/* gap-4, not gap-1: these are 28px buttons with a 44px invisible hit
+          slop each (button.tsx's icon-sm before:-inset-2) -- a tighter gap
+          would let adjacent hit zones overlap and risk mis-taps between
+          Move up/down/Remove. */}
+      <div className="flex gap-4">
         <Button
           type="button"
           variant="ghost"

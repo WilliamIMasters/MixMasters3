@@ -21,7 +21,12 @@ function ToggleGroupItem({ className, ...props }: TogglePrimitive.Props) {
     <TogglePrimitive
       data-slot="toggle-group-item"
       className={cn(
-        "flex h-8 items-center rounded-full border border-input bg-transparent px-3 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 data-pressed:border-transparent data-pressed:bg-primary data-pressed:text-primary-foreground",
+        // docs/design-system.md "Chips" component note: --radius-sm visual
+        // (not a pill), 44px *hit area* while staying visually compact --
+        // the before: pseudo-element extends the tappable region by 6px on
+        // each side (32px visual -> 44px real target) without inflating the
+        // chip itself or wrecking row density.
+        "relative flex h-8 items-center rounded-sm border border-input bg-transparent px-3 text-sm whitespace-nowrap transition-colors duration-(--duration-fast) outline-none select-none before:absolute before:-inset-1.5 before:content-[''] focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-40 data-pressed:border-transparent data-pressed:bg-primary data-pressed:text-primary-foreground",
         className,
       )}
       {...props}
