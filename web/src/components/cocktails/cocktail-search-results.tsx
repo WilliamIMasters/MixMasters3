@@ -16,9 +16,12 @@ interface CocktailSearchResultsProps {
   items: CocktailResult[];
   page: number;
   onPageChange: (page: number) => void;
+  /** Forces Next off regardless of item count -- only page 1 is ever
+   * cached, so there's nothing to page into while offline. */
+  nextDisabled?: boolean;
 }
 
-export function CocktailSearchResults({ items, page, onPageChange }: CocktailSearchResultsProps) {
+export function CocktailSearchResults({ items, page, onPageChange, nextDisabled }: CocktailSearchResultsProps) {
   return (
     <div className="flex flex-col gap-4">
       {items.length === 0 ? (
@@ -59,7 +62,7 @@ export function CocktailSearchResults({ items, page, onPageChange }: CocktailSea
           type="button"
           variant="outline"
           size="sm"
-          disabled={items.length < PAGE_SIZE}
+          disabled={nextDisabled || items.length < PAGE_SIZE}
           onClick={() => onPageChange(page + 1)}
         >
           Next

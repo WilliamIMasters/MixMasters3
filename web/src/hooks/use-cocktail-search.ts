@@ -1,16 +1,50 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 
 import { apiClient } from "@/lib/api-client";
 import { useAuthStore } from "@/lib/auth-store";
+import { isDefaultBrowse, scopeCacheKey } from "@/lib/cocktail-search-cache";
 import type { CocktailSearchFilters } from "@/lib/cocktail-search-params";
+import { readCachedCocktailSearch, writeCocktailSearchCache, type CachedCocktail } from "@/offline";
 
 export function useCocktailSearch(filters: CocktailSearchFilters) {
   const isAuthenticated = useAuthStore((s) => Boolean(s.accessToken));
   const currentOrgId = useAuthStore((s) => s.currentOrgId);
 
-  return useQuery({
+  const cacheKey = scopeCacheKey(filters, currentOrgId);
+  const isCacheableFilters = isDefaultBrowse(filters);
+
+  // Tagged with the cacheKey it was read for, so a scope switch can never
+  // transiently show a *different* scope's stale cache while the new
+  // scope's read is still in flight -- computing `cached` below strictly
+  // requires an exact cacheKey match, not just "the last thing we read".
+  const [cachedFor, setCachedFor] = useState<{ cacheKey: string; rows: CachedCocktail[] } | null>(null);
+
+  useEffect(() => {
+    if (!isCacheableFilters || cacheKey === null) {
+      return;
+    }
+    let cancelled = false;
+    readCachedCocktailSearch(cacheKey).then((rows) => {
+      // `null` means no cache row exists yet for this key -- nothing to
+      // record, `cached` below simply stays null.
+      if (!cancelled && rows !== null) setCachedFor({ cacheKey, rows });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isCacheableFilters, cacheKey]);
+
+  // Also re-checks `isCacheableFilters`, not just the cacheKey: if the user
+  // adds a filter (name/tag/method/...) while staying on the same scope,
+  // `cacheKey` doesn't change but this search is no longer cacheable, and a
+  // stale default-browse cache must not leak in as if it were a filtered
+  // result.
+  const cached = isCacheableFilters && cachedFor?.cacheKey === cacheKey ? cachedFor.rows : null;
+
+  const query = useQuery({
     queryKey: ["cocktails", "search", filters, currentOrgId],
     queryFn: async () => {
       const { data, error } = await apiClient.GET("/cocktails", {
@@ -35,5 +69,26 @@ export function useCocktailSearch(filters: CocktailSearchFilters) {
       return data;
     },
     enabled: isAuthenticated && (filters.scope !== "org" || currentOrgId != null),
+    // Fail fast rather than retry with backoff -- while offline that delay
+    // only stands between the user and the Dexie fallback below.
+    retry: false,
   });
+
+  // A side effect on Dexie, deliberately kept out of the render-computed
+  // value below (react-hooks/set-state-in-effect), same as
+  // use-ingredient-catalog.ts's own write-through effect.
+  useEffect(() => {
+    if (!query.isSuccess || !isCacheableFilters || cacheKey === null) return;
+    void writeCocktailSearchCache(cacheKey, query.data.items);
+  }, [query.isSuccess, query.data, isCacheableFilters, cacheKey]);
+
+  const isServingFromCache = !query.isSuccess && cached !== null;
+  const items = query.data?.items ?? cached ?? [];
+
+  return {
+    ...query,
+    items,
+    isServingFromCache,
+    isReady: query.isSuccess || isServingFromCache,
+  };
 }

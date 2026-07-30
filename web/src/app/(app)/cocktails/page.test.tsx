@@ -51,16 +51,15 @@ function cocktail(overrides: Partial<CocktailResult>): CocktailResult {
 describe("CocktailsPage", () => {
   it("renders the Classic badge only on is_classic items, with Prev disabled and Next enabled on a full page", () => {
     searchMock.mockReturnValue({
-      data: {
-        page: 1,
-        items: [
-          cocktail({ id: "1", name: "Old Fashioned", is_classic: true }),
-          cocktail({ id: "2", name: "My Own Drink", is_classic: false }),
-          ...Array.from({ length: 18 }, (_, i) => cocktail({ id: `filler-${i}`, name: `Filler ${i}` })),
-        ],
-      },
+      items: [
+        cocktail({ id: "1", name: "Old Fashioned", is_classic: true }),
+        cocktail({ id: "2", name: "My Own Drink", is_classic: false }),
+        ...Array.from({ length: 18 }, (_, i) => cocktail({ id: `filler-${i}`, name: `Filler ${i}` })),
+      ],
       isLoading: false,
       isError: false,
+      isServingFromCache: false,
+      isReady: true,
     });
 
     render(<CocktailsPage />);
@@ -78,13 +77,48 @@ describe("CocktailsPage", () => {
 
   it("disables Next on a partial (< page size) page", () => {
     searchMock.mockReturnValue({
-      data: { page: 1, items: [cocktail({ id: "1", name: "Only Drink" })] },
+      items: [cocktail({ id: "1", name: "Only Drink" })],
       isLoading: false,
       isError: false,
+      isServingFromCache: false,
+      isReady: true,
     });
 
     render(<CocktailsPage />);
 
     expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+  });
+
+  it("disables filters and Next, and shows an offline note, while serving from cache", () => {
+    searchMock.mockReturnValue({
+      items: [cocktail({ id: "1", name: "Cached Drink" })],
+      isLoading: false,
+      isError: false,
+      isServingFromCache: true,
+      isReady: true,
+    });
+
+    render(<CocktailsPage />);
+
+    expect(screen.getByText(/showing the last cached results/i)).toBeVisible();
+    expect(screen.getByLabelText("Name")).toBeDisabled();
+    expect(screen.getByLabelText("Tag")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Shaken" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+  });
+
+  it("shows nothing result-wise while loading and not yet ready", () => {
+    searchMock.mockReturnValue({
+      items: [],
+      isLoading: true,
+      isError: false,
+      isServingFromCache: false,
+      isReady: false,
+    });
+
+    render(<CocktailsPage />);
+
+    expect(screen.getByText("Loading...")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Next" })).not.toBeInTheDocument();
   });
 });

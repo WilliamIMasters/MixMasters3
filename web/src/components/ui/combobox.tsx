@@ -20,6 +20,7 @@ interface ComboboxProps<T> {
   "aria-label"?: string;
   emptyMessage?: string;
   className?: string;
+  disabled?: boolean;
 }
 
 /**

@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
 
 /**
  * Registration setup shared across specs -- not itself part of any timed or
@@ -40,6 +40,20 @@ export async function getAccessToken(page: Page): Promise<string> {
     throw new Error("Persisted auth session has no accessToken");
   }
   return parsed.state.accessToken;
+}
+
+/**
+ * `context.setOffline(true)` alone only blocks network requests -- it does
+ * NOT reliably flip the `navigator.onLine` DOM property the way real
+ * browsers do when actual connectivity is lost (a known Playwright/CDP
+ * limitation, not a product bug). Specs asserting on `navigator.onLine`-based
+ * UI (the offline banner, disabled Save button) need both.
+ */
+export async function goOffline(context: BrowserContext): Promise<void> {
+  await context.setOffline(true);
+  await context.addInitScript(() => {
+    Object.defineProperty(window.navigator, "onLine", { get: () => false, configurable: true });
+  });
 }
 
 export async function createOrgForCurrentUser(page: Page, name: string): Promise<string> {

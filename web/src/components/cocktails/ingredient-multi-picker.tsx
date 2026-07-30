@@ -14,14 +14,16 @@ interface IngredientMultiPickerProps {
   selected: PickedIngredient[];
   onAdd: (ingredient: PickedIngredient) => void;
   onRemove: (ingredientId: string) => void;
+  disabled?: boolean;
 }
 
-export function IngredientMultiPicker({ label, selected, onAdd, onRemove }: IngredientMultiPickerProps) {
+export function IngredientMultiPicker({ label, selected, onAdd, onRemove, disabled }: IngredientMultiPickerProps) {
   return (
     <div className="flex flex-col gap-1.5">
       <span className="text-sm font-medium">{label}</span>
       <IngredientCombobox
         aria-label={`Search ingredient for ${label}`}
+        disabled={disabled}
         onItemSelect={(ingredient) => {
           if (selected.some((s) => s.ingredientId === ingredient.ingredientId)) return;
           onAdd(ingredient);
@@ -41,6 +43,7 @@ export function IngredientMultiPicker({ label, selected, onAdd, onRemove }: Ingr
                 size="icon-sm"
                 aria-label={`Remove ${ingredient.ingredientName}`}
                 onClick={() => onRemove(ingredient.ingredientId)}
+                disabled={disabled}
               >
                 ✕
               </Button>

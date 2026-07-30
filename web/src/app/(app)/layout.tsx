@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
+import { OfflineBanner } from "@/components/offline-banner";
 import { OrgSwitcher } from "@/components/org-switcher";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
@@ -40,6 +41,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </Link>
         </div>
         <div className="flex items-center gap-4">
+          <OfflineBanner />
           <OrgSwitcher />
           <span className="text-sm text-muted-foreground">{user?.username}</span>
           <Button variant="outline" size="sm" onClick={handleLogout}>

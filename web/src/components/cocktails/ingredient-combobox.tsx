@@ -9,6 +9,7 @@ import type { IngredientRow } from "@/offline/db";
 interface IngredientComboboxProps {
   onItemSelect: (ingredient: { ingredientId: string; ingredientName: string }) => void;
   "aria-label"?: string;
+  disabled?: boolean;
 }
 
 export function IngredientCombobox({ onItemSelect, ...rest }: IngredientComboboxProps) {

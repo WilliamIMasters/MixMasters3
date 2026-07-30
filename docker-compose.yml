@@ -73,12 +73,18 @@ services:
     build:
       context: ./web
       dockerfile: Dockerfile
+      # Next.js inlines NEXT_PUBLIC_* vars into the client bundle at build
+      # time -- the `environment:` entry below only affects the running
+      # container, which the already-built client JS never reads again, so
+      # a custom NEXT_PUBLIC_API_URL must also be threaded in here.
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080}
     restart: unless-stopped
     depends_on:
       api:
         condition: service_healthy
     environment:
-      NEXT_PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8080}
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080}
     ports:
       - "3000:3000"
     healthcheck:

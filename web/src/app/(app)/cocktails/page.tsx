@@ -25,7 +25,7 @@ function CocktailSearchPageContent() {
   const { filters, setFilters, setPage } = useCocktailSearchParams();
   const currentOrgId = useAuthStore((s) => s.currentOrgId);
   const { ingredients } = useIngredientCatalog();
-  const { data, isLoading, isError } = useCocktailSearch(filters);
+  const { items, isLoading, isError, isServingFromCache, isReady } = useCocktailSearch(filters);
 
   const ingredientName = (id: string) => ingredients.find((i) => i.id === id)?.name ?? id;
 
@@ -46,12 +46,20 @@ function CocktailSearchPageContent() {
         onChange={(value) => setFilters({ scope: value ?? "mine" })}
       />
 
+      {isServingFromCache && (
+        <p className="text-sm text-muted-foreground">
+          You&apos;re offline — showing the last cached results for this scope. Filters are unavailable until
+          you&apos;re back online.
+        </p>
+      )}
+
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="search-name">Name</Label>
           <Input
             id="search-name"
             defaultValue={filters.name ?? ""}
+            disabled={isServingFromCache}
             onChange={(e) => setFilters({ name: e.target.value || undefined })}
           />
         </div>
@@ -60,6 +68,7 @@ function CocktailSearchPageContent() {
           <Input
             id="search-tag"
             defaultValue={filters.tag ?? ""}
+            disabled={isServingFromCache}
             onChange={(e) => setFilters({ tag: e.target.value || undefined })}
           />
         </div>
@@ -67,13 +76,13 @@ function CocktailSearchPageContent() {
 
       <ChipSelect
         label="Method"
-        options={METHOD_OPTIONS.map((m) => ({ value: m, label: m }))}
+        options={METHOD_OPTIONS.map((m) => ({ value: m, label: m, disabled: isServingFromCache }))}
         value={filters.method as (typeof METHOD_OPTIONS)[number] | undefined}
         onChange={(value) => setFilters({ method: value })}
       />
       <ChipSelect
         label="Glassware"
-        options={GLASSWARE_OPTIONS.map((g) => ({ value: g, label: g }))}
+        options={GLASSWARE_OPTIONS.map((g) => ({ value: g, label: g, disabled: isServingFromCache }))}
         value={filters.glassware as (typeof GLASSWARE_OPTIONS)[number] | undefined}
         onChange={(value) => setFilters({ glassware: value })}
       />
@@ -85,6 +94,7 @@ function CocktailSearchPageContent() {
         )}
         <IngredientCombobox
           aria-label="Search ingredient"
+          disabled={isServingFromCache}
           onItemSelect={({ ingredientId }) => setFilters({ ingredient: ingredientId })}
         />
       </div>
@@ -94,17 +104,26 @@ function CocktailSearchPageContent() {
         selected={filters.must.map((id) => ({ ingredientId: id, ingredientName: ingredientName(id) }))}
         onAdd={(ingredient) => setFilters({ must: [...filters.must, ingredient.ingredientId] })}
         onRemove={(id) => setFilters({ must: filters.must.filter((m) => m !== id) })}
+        disabled={isServingFromCache}
       />
       <IngredientMultiPicker
         label="Can include"
         selected={filters.can.map((id) => ({ ingredientId: id, ingredientName: ingredientName(id) }))}
         onAdd={(ingredient) => setFilters({ can: [...filters.can, ingredient.ingredientId] })}
         onRemove={(id) => setFilters({ can: filters.can.filter((c) => c !== id) })}
+        disabled={isServingFromCache}
       />
 
-      {isLoading && <p className="text-sm text-muted-foreground">Loading...</p>}
-      {isError && <p className="text-sm text-destructive">Failed to load results.</p>}
-      {data && <CocktailSearchResults items={data.items} page={filters.page} onPageChange={setPage} />}
+      {isLoading && !isReady && <p className="text-sm text-muted-foreground">Loading...</p>}
+      {isError && !isServingFromCache && <p className="text-sm text-destructive">Failed to load results.</p>}
+      {isReady && (
+        <CocktailSearchResults
+          items={items}
+          page={filters.page}
+          onPageChange={setPage}
+          nextDisabled={isServingFromCache}
+        />
+      )}
     </div>
   );
 }

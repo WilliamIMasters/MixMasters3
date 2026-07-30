@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { useCreateCocktail } from "@/hooks/use-create-cocktail";
 import { useCurrentRole } from "@/hooks/use-current-role";
 import { useMyOrgs } from "@/hooks/use-my-orgs";
+import { useOnlineStatus } from "@/hooks/use-online-status";
 import { useAuthStore } from "@/lib/auth-store";
 import { GLASSWARE_OPTIONS, ICE_OPTIONS, METHOD_OPTIONS } from "@/lib/cocktail-options";
 import { useCreateCocktailDraftStore } from "@/lib/create-cocktail-draft-store";
@@ -33,6 +34,7 @@ export function CreateCocktailForm() {
   const currentRole = useCurrentRole();
   const currentOrg = orgs?.find((o) => o.org_id === currentOrgId);
   const createCocktail = useCreateCocktail();
+  const isOnline = useOnlineStatus();
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const { control, register, handleSubmit, setValue, watch, formState } = useForm<CreateCocktailFormValues>({
@@ -150,8 +152,11 @@ export function CreateCocktailForm() {
         />
       </div>
 
+      {!isOnline && (
+        <p className="text-sm text-muted-foreground">You&apos;re offline — connect to save this cocktail.</p>
+      )}
       {submitError && <p className="text-sm text-destructive">{submitError}</p>}
-      <Button type="submit" disabled={createCocktail.isPending}>
+      <Button type="submit" disabled={createCocktail.isPending || !isOnline}>
         {createCocktail.isPending ? "Saving..." : "Save cocktail"}
       </Button>
     </form>
