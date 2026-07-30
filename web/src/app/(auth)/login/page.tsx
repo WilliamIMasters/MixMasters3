@@ -13,6 +13,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { JiggerLine } from "@/components/ui/jigger-line";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -39,11 +40,14 @@ export default function LoginPage() {
   }
 
   return (
-    <Card className="w-full max-w-sm">
+    <Card className="w-full max-w-sm rounded-lg">
       <CardHeader>
-        <CardTitle>Log in</CardTitle>
+        <CardTitle className="text-xl">Log in</CardTitle>
         <CardDescription>Welcome back to Cocktail Spec App.</CardDescription>
       </CardHeader>
+      <div className="px-(--card-spacing)">
+        <JiggerLine />
+      </div>
       <CardContent>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
@@ -68,13 +72,13 @@ export default function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
             />
           </div>
-          {error && <p className="text-sm text-destructive">{error}</p>}
+          {error && <p className="text-sm text-destructive-text">{error}</p>}
           <Button type="submit" disabled={isSubmitting}>
             {isSubmitting ? "Logging in..." : "Log in"}
           </Button>
           <p className="text-center text-sm text-muted-foreground">
             Don&apos;t have an account?{" "}
-            <Link href="/register" className="underline">
+            <Link href="/register" className="text-primary underline underline-offset-4">
               Register
             </Link>
           </p>

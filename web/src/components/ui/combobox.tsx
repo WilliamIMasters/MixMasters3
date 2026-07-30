@@ -62,7 +62,7 @@ export function Combobox<T>({
         <ComboboxPrimitive.Positioner sideOffset={4} className="isolate z-50">
           <ComboboxPrimitive.Popup
             data-slot="combobox-popup"
-            className="max-h-(--available-height) w-(--anchor-width) min-w-48 overflow-x-hidden overflow-y-auto rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10"
+            className="max-h-(--available-height) w-(--anchor-width) min-w-48 overflow-x-hidden overflow-y-auto rounded-lg bg-popover text-popover-foreground ring-1 ring-border"
           >
             <ComboboxPrimitive.Empty className="px-2.5 py-2 text-sm text-muted-foreground">
               {emptyMessage}

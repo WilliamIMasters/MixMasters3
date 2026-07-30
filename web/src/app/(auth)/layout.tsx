@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
+import { BrandMark } from "@/components/brand-mark";
 import { useAuthStore } from "@/lib/auth-store";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
@@ -19,5 +20,10 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
     return null;
   }
 
-  return <div className="flex min-h-screen items-center justify-center p-4">{children}</div>;
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center gap-6 p-4">
+      <BrandMark />
+      {children}
+    </div>
+  );
 }
