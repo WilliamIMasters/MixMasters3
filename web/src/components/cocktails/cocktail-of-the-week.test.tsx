@@ -48,7 +48,7 @@ describe("CocktailOfTheWeek", () => {
     expect(screen.getByText("No specs yet — create your first one.")).toBeVisible();
   });
 
-  it("picks a cocktail and links to its detail page, showing the Classic badge when applicable", () => {
+  it("picks a cocktail and links to its detail page, showing the MixMasters badge when applicable", () => {
     searchMock.mockReturnValue({
       items: [cocktail({ id: "solo-id", name: "Solo Drink", is_classic: true, method: "Stirred" })],
       isLoading: false,
@@ -59,7 +59,7 @@ describe("CocktailOfTheWeek", () => {
     render(<CocktailOfTheWeek />);
 
     expect(screen.getByText("Solo Drink")).toBeVisible();
-    expect(screen.getByText("Classic")).toBeVisible();
+    expect(screen.getByText("MixMasters")).toBeVisible();
     expect(screen.getByText("Stirred")).toBeVisible();
     expect(screen.getByRole("link")).toHaveAttribute("href", "/cocktails/solo-id");
   });

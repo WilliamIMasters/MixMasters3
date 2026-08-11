@@ -7,7 +7,7 @@ async function searchOldFashioned(page: Page, scope: "mine" | "org" | "all") {
 }
 
 test.describe("search: Mix Masters Classics badge", () => {
-  test("Old Fashioned is Classic-badged only in the All scope, absent from My Specs and Org Specs", async ({
+  test("Old Fashioned is MixMasters-badged only in the All scope, absent from My Specs and Org Specs", async ({
     page,
   }) => {
     await registerFreshUser(page, { emailPrefix: "search-classics", username: "searchtester" });
@@ -16,7 +16,7 @@ test.describe("search: Mix Masters Classics badge", () => {
     await searchOldFashioned(page, "all");
     const card = page.locator("[data-slot='card']", { hasText: "Old Fashioned" });
     await expect(card).toBeVisible();
-    await expect(card.locator("[data-slot='badge']")).toHaveText("Classic");
+    await expect(card.locator("[data-slot='badge']")).toHaveText("MixMasters");
 
     // (b) My Specs never shows a classic -- this user owns nothing.
     await searchOldFashioned(page, "mine");

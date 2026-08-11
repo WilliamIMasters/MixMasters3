@@ -9,7 +9,10 @@ import { createCocktailSchema, type CreateCocktailFormValues } from "@/lib/creat
 import { IngredientLineEditor } from "./ingredient-line-editor";
 
 vi.mock("@/hooks/use-ingredient-search", () => ({
-  useIngredientSearch: () => ({ results: [], hasCatalogData: true }),
+  useIngredientSearch: () => ({
+    results: [{ id: "3", name: "Gin", parent_id: null, category: "Spirit", description: null }],
+    hasCatalogData: true,
+  }),
 }));
 
 function Harness() {
@@ -22,6 +25,18 @@ function Harness() {
         { ingredientId: "1", ingredientName: "Bourbon", qty: "60", unit: "ml" },
         { ingredientId: "2", ingredientName: "Bitters", qty: "2", unit: "dash" },
       ],
+    },
+  });
+  return <IngredientLineEditor control={control} register={register} setValue={setValue} />;
+}
+
+function EmptyLineHarness() {
+  const { control, register, setValue } = useForm<CreateCocktailFormValues>({
+    defaultValues: {
+      name: "",
+      tags: [],
+      ownerContext: { kind: "personal" },
+      ingredients: [{ ingredientId: "", ingredientName: "", category: "", qty: "", unit: "" }],
     },
   });
   return <IngredientLineEditor control={control} register={register} setValue={setValue} />;
@@ -87,18 +102,27 @@ describe("IngredientLineEditor", () => {
     expect(screen.queryAllByRole("button", { name: "Remove ingredient" })).toHaveLength(1);
   });
 
-  it("shows a field-level error under Qty and Unit when a line is saved with them empty", async () => {
+  it("shows a field-level error under Qty (not Unit, which auto-defaults to ml) when a line is saved with them empty", async () => {
     const user = userEvent.setup();
     render(<ValidatingHarness />);
 
     await user.click(screen.getByRole("button", { name: "Submit" }));
 
-    const errors = await screen.findAllByText("Required");
-    expect(errors).toHaveLength(2);
-    for (const error of errors) {
-      expect(error).toBeVisible();
-    }
+    expect(await screen.findByText("Required")).toBeVisible();
     expect(screen.getByLabelText("Qty")).toHaveAttribute("aria-invalid", "true");
-    expect(screen.getByLabelText("Unit")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText("Unit")).toHaveAttribute("aria-invalid", "false");
+  });
+
+  it("shows the ingredient's category, not its name, as the line label once picked", async () => {
+    const user = userEvent.setup();
+    render(<EmptyLineHarness />);
+
+    expect(screen.getByText("Ingredient 1")).toBeVisible();
+
+    await user.type(screen.getByLabelText("Search ingredient for line 1"), "Gin");
+    await user.click(await screen.findByText("Gin"));
+
+    expect(screen.getByText("Spirit")).toBeVisible();
+    expect(screen.queryByText("Ingredient 1")).not.toBeInTheDocument();
   });
 });

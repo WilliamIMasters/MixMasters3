@@ -32,16 +32,33 @@ pub const INGREDIENT_TREE: &[IngredientNode] = &[
                         category: "Spirit",
                         children: &[],
                     },
+                    IngredientNode {
+                        name: "Irish Whiskey",
+                        category: "Spirit",
+                        children: &[],
+                    },
                 ],
             },
             IngredientNode {
                 name: "Rum",
                 category: "Spirit",
-                children: &[IngredientNode {
-                    name: "White Rum",
-                    category: "Spirit",
-                    children: &[],
-                }],
+                children: &[
+                    IngredientNode {
+                        name: "White Rum",
+                        category: "Spirit",
+                        children: &[],
+                    },
+                    IngredientNode {
+                        name: "Dark Rum",
+                        category: "Spirit",
+                        children: &[],
+                    },
+                    IngredientNode {
+                        name: "Spiced Rum",
+                        category: "Spirit",
+                        children: &[],
+                    },
+                ],
             },
             IngredientNode {
                 name: "Gin",
@@ -57,6 +74,20 @@ pub const INGREDIENT_TREE: &[IngredientNode] = &[
                 name: "Tequila",
                 category: "Spirit",
                 children: &[],
+            },
+            IngredientNode {
+                name: "Mezcal",
+                category: "Spirit",
+                children: &[],
+            },
+            IngredientNode {
+                name: "Brandy",
+                category: "Spirit",
+                children: &[IngredientNode {
+                    name: "Cognac",
+                    category: "Spirit",
+                    children: &[],
+                }],
             },
         ],
     },
@@ -84,6 +115,51 @@ pub const INGREDIENT_TREE: &[IngredientNode] = &[
                 category: "Liqueur",
                 children: &[],
             },
+            IngredientNode {
+                name: "Amaretto",
+                category: "Liqueur",
+                children: &[],
+            },
+            IngredientNode {
+                name: "Coffee Liqueur",
+                category: "Liqueur",
+                children: &[],
+            },
+            IngredientNode {
+                name: "Elderflower Liqueur",
+                category: "Liqueur",
+                children: &[],
+            },
+            IngredientNode {
+                name: "Maraschino Liqueur",
+                category: "Liqueur",
+                children: &[],
+            },
+            IngredientNode {
+                name: "Green Chartreuse",
+                category: "Liqueur",
+                children: &[],
+            },
+            IngredientNode {
+                name: "Crème de Cassis",
+                category: "Liqueur",
+                children: &[],
+            },
+            IngredientNode {
+                name: "Crème de Menthe",
+                category: "Liqueur",
+                children: &[],
+            },
+            IngredientNode {
+                name: "Aperol",
+                category: "Liqueur",
+                children: &[],
+            },
+            IngredientNode {
+                name: "Blue Curaçao",
+                category: "Liqueur",
+                children: &[],
+            },
         ],
     },
     IngredientNode {
@@ -105,43 +181,151 @@ pub const INGREDIENT_TREE: &[IngredientNode] = &[
                 category: "Juice",
                 children: &[],
             },
+            IngredientNode {
+                name: "Orange Juice",
+                category: "Juice",
+                children: &[],
+            },
+            IngredientNode {
+                name: "Pineapple Juice",
+                category: "Juice",
+                children: &[],
+            },
+            IngredientNode {
+                name: "Grapefruit Juice",
+                category: "Juice",
+                children: &[],
+            },
+            IngredientNode {
+                name: "Tomato Juice",
+                category: "Juice",
+                children: &[],
+            },
         ],
     },
     IngredientNode {
         name: "Syrup",
         category: "Syrup",
-        children: &[IngredientNode {
-            name: "Simple Syrup",
-            category: "Syrup",
-            children: &[],
-        }],
+        children: &[
+            IngredientNode {
+                name: "Simple Syrup",
+                category: "Syrup",
+                children: &[],
+            },
+            IngredientNode {
+                name: "Grenadine",
+                category: "Syrup",
+                children: &[],
+            },
+            IngredientNode {
+                name: "Honey Syrup",
+                category: "Syrup",
+                children: &[],
+            },
+            IngredientNode {
+                name: "Orgeat",
+                category: "Syrup",
+                children: &[],
+            },
+            IngredientNode {
+                name: "Agave Syrup",
+                category: "Syrup",
+                children: &[],
+            },
+            IngredientNode {
+                name: "Demerara Syrup",
+                category: "Syrup",
+                children: &[],
+            },
+        ],
     },
     IngredientNode {
         name: "Bitters",
         category: "Bitters",
-        children: &[IngredientNode {
-            name: "Angostura Bitters",
-            category: "Bitters",
-            children: &[],
-        }],
+        children: &[
+            IngredientNode {
+                name: "Angostura Bitters",
+                category: "Bitters",
+                children: &[],
+            },
+            IngredientNode {
+                name: "Orange Bitters",
+                category: "Bitters",
+                children: &[],
+            },
+            IngredientNode {
+                name: "Peychaud's Bitters",
+                category: "Bitters",
+                children: &[],
+            },
+        ],
     },
     IngredientNode {
         name: "Mixer",
         category: "Mixer",
-        children: &[IngredientNode {
-            name: "Soda Water",
-            category: "Mixer",
-            children: &[],
-        }],
+        children: &[
+            IngredientNode {
+                name: "Soda Water",
+                category: "Mixer",
+                children: &[],
+            },
+            IngredientNode {
+                name: "Tonic Water",
+                category: "Mixer",
+                children: &[],
+            },
+            IngredientNode {
+                name: "Ginger Beer",
+                category: "Mixer",
+                children: &[],
+            },
+            IngredientNode {
+                name: "Ginger Ale",
+                category: "Mixer",
+                children: &[],
+            },
+            IngredientNode {
+                name: "Cola",
+                category: "Mixer",
+                children: &[],
+            },
+        ],
     },
     IngredientNode {
         name: "Garnish",
         category: "Garnish",
-        children: &[IngredientNode {
-            name: "Mint",
-            category: "Garnish",
-            children: &[],
-        }],
+        children: &[
+            IngredientNode {
+                name: "Mint",
+                category: "Garnish",
+                children: &[],
+            },
+            IngredientNode {
+                name: "Lime Wheel",
+                category: "Garnish",
+                children: &[],
+            },
+            IngredientNode {
+                name: "Lemon Twist",
+                category: "Garnish",
+                children: &[],
+            },
+            IngredientNode {
+                name: "Orange Peel",
+                category: "Garnish",
+                children: &[],
+            },
+            IngredientNode {
+                name: "Maraschino Cherry",
+                category: "Garnish",
+                children: &[],
+            },
+            IngredientNode {
+                name: "Olive",
+                category: "Garnish",
+                children: &[],
+            },
+        ],
     },
 ];
 

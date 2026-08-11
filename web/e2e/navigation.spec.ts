@@ -53,6 +53,6 @@ test.describe("app navigation", () => {
 
     await expect(page).toHaveURL(/\/cocktails\/[^/]+$/);
     await expect(page.getByRole("heading", { name: "Old Fashioned" })).toBeVisible();
-    await expect(page.getByText("Classic", { exact: true })).toBeVisible();
+    await expect(page.getByText("MixMasters", { exact: true })).toBeVisible();
   });
 });

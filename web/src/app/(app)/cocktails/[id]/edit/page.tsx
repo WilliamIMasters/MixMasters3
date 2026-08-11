@@ -16,6 +16,7 @@ type CocktailResponse = components["schemas"]["CocktailResponse"];
 function toFormValues(
   cocktail: CocktailResponse,
   ingredientName: (id: string) => string,
+  ingredientCategory: (id: string) => string,
 ): CreateCocktailFormValues {
   return {
     name: cocktail.name,
@@ -33,6 +34,7 @@ function toFormValues(
       .map((line) => ({
         ingredientId: line.ingredient_id,
         ingredientName: ingredientName(line.ingredient_id),
+        category: ingredientCategory(line.ingredient_id),
         qty: line.qty,
         unit: line.unit,
         notes: line.notes ?? undefined,
@@ -47,6 +49,7 @@ export default function EditCocktailPage() {
   const canEdit = useCanEditCocktail(cocktail);
 
   const ingredientName = (id: string) => catalog.find((i) => i.id === id)?.name ?? id;
+  const ingredientCategory = (id: string) => catalog.find((i) => i.id === id)?.category ?? "";
 
   if (isLoading) {
     return <CocktailDetailSkeleton />;
@@ -73,7 +76,11 @@ export default function EditCocktailPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <CocktailForm mode="edit" cocktailId={cocktail.id} initialValues={toFormValues(cocktail, ingredientName)} />
+      <CocktailForm
+        mode="edit"
+        cocktailId={cocktail.id}
+        initialValues={toFormValues(cocktail, ingredientName, ingredientCategory)}
+      />
     </div>
   );
 }

@@ -53,7 +53,7 @@ export function IngredientLineEditor({ control, register, setValue }: Ingredient
       <Button
         type="button"
         variant="outline"
-        onClick={() => append({ ingredientId: "", ingredientName: "", qty: "", unit: "", notes: "" })}
+        onClick={() => append({ ingredientId: "", ingredientName: "", category: "", qty: "", unit: "", notes: "" })}
       >
         Add ingredient line
       </Button>
@@ -85,6 +85,7 @@ function IngredientLineRow({
   onRemove,
 }: IngredientLineRowProps) {
   const ingredientName = useWatch({ control, name: `ingredients.${index}.ingredientName` });
+  const category = useWatch({ control, name: `ingredients.${index}.category` });
   // Scoped to this row's own path -- each row only re-renders on its own
   // validation state, not every other line's.
   const { errors } = useFormState({ control, name: `ingredients.${index}` });
@@ -94,12 +95,15 @@ function IngredientLineRow({
   return (
     <div className="flex flex-wrap items-end gap-2 py-1">
       <div className="min-w-48 flex-1">
-        <Label className="text-xs text-muted-foreground">{ingredientName || `Ingredient ${index + 1}`}</Label>
+        <Label className="text-xs text-muted-foreground">
+          {category || ingredientName || `Ingredient ${index + 1}`}
+        </Label>
         <IngredientCombobox
           aria-label={`Search ingredient for line ${index + 1}`}
-          onItemSelect={({ ingredientId, ingredientName: name }) => {
+          onItemSelect={({ ingredientId, ingredientName: name, category: cat }) => {
             setValue(`ingredients.${index}.ingredientId`, ingredientId, { shouldValidate: true });
             setValue(`ingredients.${index}.ingredientName`, name, { shouldValidate: true });
+            setValue(`ingredients.${index}.category`, cat, { shouldValidate: true });
           }}
         />
       </div>
@@ -130,6 +134,7 @@ function IngredientLineRow({
         <Input
           id={`ingredient-${index}-unit`}
           className="font-mono"
+          placeholder="ml"
           aria-invalid={Boolean(unitError)}
           {...register(`ingredients.${index}.unit`)}
         />

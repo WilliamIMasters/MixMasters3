@@ -73,7 +73,7 @@ export default function CocktailDetailPage() {
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold">{cocktail.name}</h1>
         <div className="flex items-center gap-2">
-          {cocktail.is_classic && <Badge>Classic</Badge>}
+          {cocktail.is_classic && <Badge>MixMasters</Badge>}
           {canEdit && (
             <>
               <Link href={`/cocktails/${cocktail.id}/edit`} className={buttonVariants({ variant: "outline", size: "sm" })}>
@@ -158,7 +158,7 @@ export default function CocktailDetailPage() {
       )}
       {cocktail.prep_notes && (
         <div className="flex flex-col gap-1">
-          <span className="text-sm font-medium">Prep notes</span>
+          <span className="text-sm font-medium">Steps</span>
           <p className="text-sm text-muted-foreground">{cocktail.prep_notes}</p>
         </div>
       )}

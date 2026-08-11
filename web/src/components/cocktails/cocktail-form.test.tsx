@@ -125,7 +125,8 @@ describe("CocktailForm create mode", () => {
     await waitFor(() =>
       expect(screen.queryByText("At least one ingredient is required")).not.toBeInTheDocument(),
     );
-    expect(screen.getAllByText("Required")).toHaveLength(2);
+    // Only Qty -- Unit silently defaults to "ml" instead of erroring.
+    expect(screen.getByText("Required")).toBeVisible();
   });
 
   it("shows the 'Create for' selector, not an edit-mode context line", () => {

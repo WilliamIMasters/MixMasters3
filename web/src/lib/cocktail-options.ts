@@ -10,5 +10,14 @@ export const GLASSWARE_OPTIONS = [
   "Martini",
   "Collins",
   "Copper Mug",
+  "Hurricane",
+  "Margarita Glass",
+  "Flute",
+  "Julep Cup",
+  "Snifter",
+  "Shot Glass",
+  "Wine Glass",
+  "Pint Glass",
+  "Tiki Mug",
 ] as const;
 export const ICE_OPTIONS = ["Cubed", "Crushed", "Large Cube", "None"] as const;

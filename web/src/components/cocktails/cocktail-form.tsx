@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useForm, type FieldErrors } from "react-hook-form";
 
 import { ChipSelect } from "@/components/cocktails/chip-select";
+import { GlasswareCombobox } from "@/components/cocktails/glassware-combobox";
 import { IngredientLineEditor } from "@/components/cocktails/ingredient-line-editor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,7 +18,7 @@ import { useMyOrgs } from "@/hooks/use-my-orgs";
 import { useOnlineStatus } from "@/hooks/use-online-status";
 import { useUpdateCocktail } from "@/hooks/use-update-cocktail";
 import { useAuthStore } from "@/lib/auth-store";
-import { GLASSWARE_OPTIONS, ICE_OPTIONS, METHOD_OPTIONS } from "@/lib/cocktail-options";
+import { ICE_OPTIONS, METHOD_OPTIONS } from "@/lib/cocktail-options";
 import { useCreateCocktailDraftStore } from "@/lib/create-cocktail-draft-store";
 import {
   createCocktailSchema,
@@ -166,12 +167,14 @@ export function CocktailForm({ mode, cocktailId, initialValues }: CocktailFormPr
             value={watch("method") as (typeof METHOD_OPTIONS)[number] | undefined}
             onChange={(value) => setValue("method", value)}
           />
-          <ChipSelect
-            label="Glassware"
-            options={GLASSWARE_OPTIONS.map((g) => ({ value: g, label: g }))}
-            value={watch("glassware") as (typeof GLASSWARE_OPTIONS)[number] | undefined}
-            onChange={(value) => setValue("glassware", value)}
-          />
+          <div className="flex flex-col gap-1.5">
+            <Label>Glassware</Label>
+            <GlasswareCombobox
+              aria-label="Glassware"
+              value={watch("glassware") ?? ""}
+              onChange={(v) => setValue("glassware", v)}
+            />
+          </div>
           <ChipSelect
             label="Ice"
             options={ICE_OPTIONS.map((i) => ({ value: i, label: i }))}
@@ -184,7 +187,7 @@ export function CocktailForm({ mode, cocktailId, initialValues }: CocktailFormPr
             <Input id="garnish" {...register("garnish")} />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="prepNotes">Prep notes</Label>
+            <Label htmlFor="prepNotes">Steps</Label>
             <Input id="prepNotes" {...register("prepNotes")} />
           </div>
           <div className="flex flex-col gap-1.5">

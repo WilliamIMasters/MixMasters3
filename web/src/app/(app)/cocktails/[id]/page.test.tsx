@@ -92,25 +92,25 @@ describe("CocktailDetailPage", () => {
     expect(screen.getByText(/couldn.?t load this cocktail/i)).toBeVisible();
   });
 
-  it("renders the full spec, with ingredient names resolved and the Classic badge shown", () => {
+  it("renders the full spec, with ingredient names resolved and the MixMasters badge shown", () => {
     useCocktailMock.mockReturnValue({ data: cocktail(), isLoading: false, isError: false });
     useCanEditCocktailMock.mockReturnValue(false);
     render(<CocktailDetailPage />);
 
     expect(screen.getByRole("heading", { name: "Old Fashioned" })).toBeVisible();
-    expect(screen.getByText("Classic")).toBeVisible();
+    expect(screen.getByText("MixMasters")).toBeVisible();
     expect(screen.getByText("Stirred")).toBeVisible();
     expect(screen.getByText("Bourbon")).toBeVisible();
     expect(screen.getByText("Angostura Bitters")).toBeVisible();
     expect(screen.getByText("Orange twist")).toBeVisible();
   });
 
-  it("does not show the Classic badge for a non-classic cocktail", () => {
+  it("does not show the MixMasters badge for a non-classic cocktail", () => {
     useCocktailMock.mockReturnValue({ data: cocktail({ is_classic: false }), isLoading: false, isError: false });
     useCanEditCocktailMock.mockReturnValue(false);
     render(<CocktailDetailPage />);
 
-    expect(screen.queryByText("Classic")).not.toBeInTheDocument();
+    expect(screen.queryByText("MixMasters")).not.toBeInTheDocument();
   });
 
   it("navigates back to the previous page when Back is pressed", async () => {

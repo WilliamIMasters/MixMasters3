@@ -31,6 +31,10 @@ export const createCocktailSchema = z.object({
       z.object({
         ingredientId: z.uuid(),
         ingredientName: z.string(),
+        // Form-only, like ingredientName -- never sent on the wire (the
+        // backend already derives it from ingredientId). Optional because
+        // pre-existing edit-mode lines may predate this field.
+        category: z.string().optional(),
         // Kept as a string (not z.coerce.number()) to avoid an input/output
         // type split for RHF's form values -- the backend already expects
         // qty as a numeric string on the wire (its Decimal field), so no
@@ -39,7 +43,11 @@ export const createCocktailSchema = z.object({
           (v) => Number.isFinite(Number(v)) && Number(v) > 0,
           { message: "Required" },
         ),
-        unit: z.string().min(1, "Required").max(32),
+        // Empty defaults to "ml" (the common case) rather than failing
+        // validation -- ingredient-line-editor.tsx shows "ml" as a
+        // placeholder, not a real pre-filled value, so this is what actually
+        // makes that placeholder "used if not overridden".
+        unit: z.string().max(32).transform((v) => v.trim() || "ml"),
         notes: z.string().optional(),
       }),
     )

@@ -53,7 +53,7 @@ export function CocktailOfTheWeek() {
           <CardHeader>
             <CardTitle className="flex items-center justify-between gap-2">
               <span>{pick.name}</span>
-              {pick.is_classic && <Badge>Classic</Badge>}
+              {pick.is_classic && <Badge>MixMasters</Badge>}
             </CardTitle>
           </CardHeader>
           {(pick.method || pick.glassware) && (

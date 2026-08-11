@@ -50,7 +50,7 @@ function cocktail(overrides: Partial<CocktailResult>): CocktailResult {
 }
 
 describe("CocktailsPage", () => {
-  it("renders the Classic badge only on is_classic items, with Prev disabled and Next enabled on a full page", () => {
+  it("renders the MixMasters badge only on is_classic items, with Prev disabled and Next enabled on a full page", () => {
     searchMock.mockReturnValue({
       items: [
         cocktail({ id: "1", name: "Old Fashioned", is_classic: true }),
@@ -67,7 +67,7 @@ describe("CocktailsPage", () => {
 
     const oldFashionedCard = screen.getByText("Old Fashioned").closest("div[data-slot='card']");
     expect(oldFashionedCard).not.toBeNull();
-    expect(oldFashionedCard!.querySelector("[data-slot='badge']")).toHaveTextContent("Classic");
+    expect(oldFashionedCard!.querySelector("[data-slot='badge']")).toHaveTextContent("MixMasters");
 
     const myOwnCard = screen.getByText("My Own Drink").closest("div[data-slot='card']");
     expect(myOwnCard!.querySelector("[data-slot='badge']")).toBeNull();

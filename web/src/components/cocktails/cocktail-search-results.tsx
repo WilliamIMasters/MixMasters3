@@ -40,7 +40,7 @@ export function CocktailSearchResults({ items, page, onPageChange, nextDisabled 
                 <CardHeader>
                   <CardTitle className="flex items-center justify-between gap-2">
                     <span>{cocktail.name}</span>
-                    {cocktail.is_classic && <Badge>Classic</Badge>}
+                    {cocktail.is_classic && <Badge>MixMasters</Badge>}
                   </CardTitle>
                 </CardHeader>
                 {(cocktail.method || cocktail.glassware) && (
