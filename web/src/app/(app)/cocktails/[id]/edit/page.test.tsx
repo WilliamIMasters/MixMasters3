@@ -63,7 +63,7 @@ describe("EditCocktailPage", () => {
     useCanEditCocktailMock.mockReturnValue(false);
     render(<EditCocktailPage />);
 
-    expect(screen.getByText("Loading...")).toBeVisible();
+    expect(screen.getByRole("status", { name: "Loading cocktail" })).toBeVisible();
   });
 
   it("shows an error state", () => {

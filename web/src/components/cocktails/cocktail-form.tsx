@@ -3,13 +3,14 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, type FieldErrors } from "react-hook-form";
 
 import { ChipSelect } from "@/components/cocktails/chip-select";
 import { IngredientLineEditor } from "@/components/cocktails/ingredient-line-editor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCreateCocktail } from "@/hooks/use-create-cocktail";
 import { useCurrentRole } from "@/hooks/use-current-role";
 import { useMyOrgs } from "@/hooks/use-my-orgs";
@@ -49,6 +50,7 @@ export function CocktailForm({ mode, cocktailId, initialValues }: CocktailFormPr
   const updateCocktail = useUpdateCocktail();
   const isOnline = useOnlineStatus();
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<"details" | "ingredients">("details");
 
   const { control, register, handleSubmit, setValue, watch, formState } = useForm<CreateCocktailFormValues>({
     resolver: zodResolver(createCocktailSchema),
@@ -90,6 +92,18 @@ export function CocktailForm({ mode, cocktailId, initialValues }: CocktailFormPr
     }
   }
 
+  // Name lives on the Details tab, ingredients on their own -- a failed
+  // validation on a tab the user isn't looking at would otherwise be
+  // invisible (docs/design-system.md: errors must state what happened,
+  // not silently fail).
+  function onInvalid(errors: FieldErrors<CreateCocktailFormValues>) {
+    if (errors.name) {
+      setActiveTab("details");
+    } else if (errors.ingredients) {
+      setActiveTab("ingredients");
+    }
+  }
+
   const ownerOptions = [
     { value: "personal" as const, label: "Personal" },
     {
@@ -108,8 +122,10 @@ export function CocktailForm({ mode, cocktailId, initialValues }: CocktailFormPr
       ? orgs?.find((o) => o.org_id === ownerContext.orgId)?.org_name
       : undefined;
 
+  const ingredientCount = watch("ingredients").length;
+
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex max-w-2xl flex-col gap-6">
+    <form onSubmit={handleSubmit(onSubmit, onInvalid)} className="flex max-w-2xl flex-col gap-6">
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="name">Name</Label>
         <Input id="name" {...register("name")} />
@@ -118,77 +134,88 @@ export function CocktailForm({ mode, cocktailId, initialValues }: CocktailFormPr
         )}
       </div>
 
-      {mode === "create" ? (
-        <ChipSelect
-          label="Create for"
-          options={ownerOptions}
-          value={ownerContext?.kind}
-          onChange={(kind) => {
-            if (kind === "org" && currentOrg) {
-              setValue("ownerContext", { kind: "org", orgId: currentOrg.org_id });
-            } else {
-              setValue("ownerContext", { kind: "personal" });
-            }
-          }}
-        />
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          {ownerContext?.kind === "org" ? `Editing an org spec${editOrgName ? ` for ${editOrgName}` : ""}` : "Editing a personal spec"}
-        </p>
-      )}
+      <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as "details" | "ingredients")}>
+        <TabsList>
+          <TabsTrigger value="details">Details</TabsTrigger>
+          <TabsTrigger value="ingredients">Ingredients{ingredientCount > 0 && ` (${ingredientCount})`}</TabsTrigger>
+        </TabsList>
 
-      <ChipSelect
-        label="Method"
-        options={METHOD_OPTIONS.map((m) => ({ value: m, label: m }))}
-        value={watch("method") as (typeof METHOD_OPTIONS)[number] | undefined}
-        onChange={(value) => setValue("method", value)}
-      />
-      <ChipSelect
-        label="Glassware"
-        options={GLASSWARE_OPTIONS.map((g) => ({ value: g, label: g }))}
-        value={watch("glassware") as (typeof GLASSWARE_OPTIONS)[number] | undefined}
-        onChange={(value) => setValue("glassware", value)}
-      />
-      <ChipSelect
-        label="Ice"
-        options={ICE_OPTIONS.map((i) => ({ value: i, label: i }))}
-        value={watch("ice") as (typeof ICE_OPTIONS)[number] | undefined}
-        onChange={(value) => setValue("ice", value)}
-      />
+        <TabsContent value="details" className="flex flex-col gap-6 pt-4">
+          {mode === "create" ? (
+            <ChipSelect
+              label="Create for"
+              options={ownerOptions}
+              value={ownerContext?.kind}
+              onChange={(kind) => {
+                if (kind === "org" && currentOrg) {
+                  setValue("ownerContext", { kind: "org", orgId: currentOrg.org_id });
+                } else {
+                  setValue("ownerContext", { kind: "personal" });
+                }
+              }}
+            />
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {ownerContext?.kind === "org" ? `Editing an org spec${editOrgName ? ` for ${editOrgName}` : ""}` : "Editing a personal spec"}
+            </p>
+          )}
 
-      <IngredientLineEditor control={control} register={register} setValue={setValue} />
-      {/* Only the array-empty case, not "some line has a field error" --
-          those are shown inline under the offending Qty/Unit input by
-          IngredientLineEditor itself. formState.errors.ingredients is
-          truthy for both cases, so it can't be used as the condition here. */}
-      {watch("ingredients").length === 0 && formState.errors.ingredients && (
-        <p className="text-sm text-destructive-text">At least one ingredient is required</p>
-      )}
+          <ChipSelect
+            label="Method"
+            options={METHOD_OPTIONS.map((m) => ({ value: m, label: m }))}
+            value={watch("method") as (typeof METHOD_OPTIONS)[number] | undefined}
+            onChange={(value) => setValue("method", value)}
+          />
+          <ChipSelect
+            label="Glassware"
+            options={GLASSWARE_OPTIONS.map((g) => ({ value: g, label: g }))}
+            value={watch("glassware") as (typeof GLASSWARE_OPTIONS)[number] | undefined}
+            onChange={(value) => setValue("glassware", value)}
+          />
+          <ChipSelect
+            label="Ice"
+            options={ICE_OPTIONS.map((i) => ({ value: i, label: i }))}
+            value={watch("ice") as (typeof ICE_OPTIONS)[number] | undefined}
+            onChange={(value) => setValue("ice", value)}
+          />
 
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="garnish">Garnish</Label>
-        <Input id="garnish" {...register("garnish")} />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="prepNotes">Prep notes</Label>
-        <Input id="prepNotes" {...register("prepNotes")} />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="tags">Tags (comma-separated)</Label>
-        <Input
-          id="tags"
-          defaultValue={(mode === "edit" ? initialValues?.tags : draft.tags)?.join(", ") ?? ""}
-          onChange={(e) =>
-            setValue(
-              "tags",
-              e.target.value
-                .split(",")
-                .map((t) => t.trim())
-                .filter(Boolean),
-            )
-          }
-        />
-      </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="garnish">Garnish</Label>
+            <Input id="garnish" {...register("garnish")} />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="prepNotes">Prep notes</Label>
+            <Input id="prepNotes" {...register("prepNotes")} />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="tags">Tags (comma-separated)</Label>
+            <Input
+              id="tags"
+              defaultValue={(mode === "edit" ? initialValues?.tags : draft.tags)?.join(", ") ?? ""}
+              onChange={(e) =>
+                setValue(
+                  "tags",
+                  e.target.value
+                    .split(",")
+                    .map((t) => t.trim())
+                    .filter(Boolean),
+                )
+              }
+            />
+          </div>
+        </TabsContent>
+
+        <TabsContent value="ingredients" className="pt-4">
+          <IngredientLineEditor control={control} register={register} setValue={setValue} />
+          {/* Only the array-empty case, not "some line has a field error" --
+              those are shown inline under the offending Qty/Unit input by
+              IngredientLineEditor itself. formState.errors.ingredients is
+              truthy for both cases, so it can't be used as the condition here. */}
+          {ingredientCount === 0 && formState.errors.ingredients && (
+            <p className="text-sm text-destructive-text">At least one ingredient is required</p>
+          )}
+        </TabsContent>
+      </Tabs>
 
       {/* Sticky on mobile (thumb-reachable, docs/design-system.md's
           "Primary actions on mobile" rule), a normal inline block from the

@@ -116,17 +116,41 @@ describe("useCocktailSearch", () => {
     await waitFor(() => expect(result.current.isError).toBe(true));
   });
 
-  it("serves the Dexie cache while the network call is pending, for a default-browse fetch", async () => {
+  it("serves the Dexie cache once the network call actually fails, for a default-browse fetch", async () => {
     const cached = [cocktail("1", "Cached Drink")];
     readCachedCocktailSearchMock.mockResolvedValue(cached);
-    getMock.mockReturnValue(new Promise(() => {})); // never resolves
+    getMock.mockResolvedValue({ data: undefined, error: { error: "network unreachable" } });
 
     const { result } = renderHook(() => useCocktailSearch(baseFilters), { wrapper });
 
     await waitFor(() => expect(readCachedCocktailSearchMock).toHaveBeenCalledWith("mine"));
-    await waitFor(() => expect(result.current.items).toEqual(cached));
-    expect(result.current.isServingFromCache).toBe(true);
+    await waitFor(() => expect(result.current.isServingFromCache).toBe(true));
+    expect(result.current.items).toEqual(cached);
     expect(result.current.isReady).toBe(true);
+  });
+
+  it("does NOT serve the cache (or show offline) while the network call is merely pending, not yet failed", async () => {
+    // Regression test: isServingFromCache used to be `!query.isSuccess`,
+    // which is true for *any* non-success state including ordinary
+    // in-flight loading -- falsely showing "offline" and disabling every
+    // filter/scope control on every normal search, worst the slower the
+    // API. A cache entry existing must not matter until the request
+    // actually fails.
+    const cached = [cocktail("1", "Cached Drink")];
+    readCachedCocktailSearchMock.mockResolvedValue(cached);
+    getMock.mockReturnValue(new Promise(() => {})); // never resolves -- permanently pending
+
+    const { result } = renderHook(() => useCocktailSearch(baseFilters), { wrapper });
+
+    await waitFor(() => expect(readCachedCocktailSearchMock).toHaveBeenCalledWith("mine"));
+    // Give the (never-resolving) query a moment to settle into its pending
+    // state and the cache-read effect to land, so this isn't just "hasn't
+    // run yet" passing by accident.
+    await new Promise((r) => setTimeout(r, 20));
+
+    expect(result.current.isServingFromCache).toBe(false);
+    expect(result.current.isReady).toBe(false);
+    expect(result.current.items).toEqual([]);
   });
 
   it("prefers the network result over the cache once the fetch succeeds", async () => {

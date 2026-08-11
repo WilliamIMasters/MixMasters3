@@ -4,6 +4,7 @@ import { Users } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useMyOrgs } from "@/hooks/use-my-orgs";
 
 function roleLabel(role: string): string {
@@ -15,9 +16,20 @@ export default function MyOrgsPage() {
 
   return (
     <div className="flex max-w-2xl flex-col gap-6">
-      <h1 className="text-2xl font-semibold">My orgs</h1>
-
-      {isLoading && <p className="text-sm text-muted-foreground">Loading...</p>}
+      {isLoading && (
+        <div role="status" aria-label="Loading orgs" className="flex flex-col gap-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Card key={i}>
+              <CardHeader>
+                <CardTitle className="flex items-center justify-between gap-2">
+                  <Skeleton className="h-5 w-1/3" />
+                  <Skeleton className="h-5 w-16 rounded-sm" />
+                </CardTitle>
+              </CardHeader>
+            </Card>
+          ))}
+        </div>
+      )}
       {isError && <p className="text-sm text-destructive-text">Couldn&apos;t load your orgs.</p>}
 
       {orgs && orgs.length === 0 && (

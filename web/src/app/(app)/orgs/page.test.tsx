@@ -14,7 +14,7 @@ describe("MyOrgsPage", () => {
     useMyOrgsMock.mockReturnValue({ data: undefined, isLoading: true, isError: false });
     render(<MyOrgsPage />);
 
-    expect(screen.getByText("Loading...")).toBeVisible();
+    expect(screen.getByRole("status", { name: "Loading orgs" })).toBeVisible();
   });
 
   it("shows an empty state when the user belongs to no orgs", () => {

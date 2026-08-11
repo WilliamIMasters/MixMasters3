@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 
+import { CocktailDetailSkeleton } from "@/components/cocktails/cocktail-detail-skeleton";
 import { CocktailForm } from "@/components/cocktails/cocktail-form";
 import { useCanEditCocktail } from "@/hooks/use-can-edit-cocktail";
 import { useCocktail } from "@/hooks/use-cocktail";
@@ -48,7 +49,7 @@ export default function EditCocktailPage() {
   const ingredientName = (id: string) => catalog.find((i) => i.id === id)?.name ?? id;
 
   if (isLoading) {
-    return <p className="text-sm text-muted-foreground">Loading...</p>;
+    return <CocktailDetailSkeleton />;
   }
 
   if (isError || !cocktail) {
@@ -72,7 +73,6 @@ export default function EditCocktailPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Edit cocktail</h1>
       <CocktailForm mode="edit" cocktailId={cocktail.id} initialValues={toFormValues(cocktail, ingredientName)} />
     </div>
   );

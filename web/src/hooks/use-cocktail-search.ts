@@ -82,8 +82,20 @@ export function useCocktailSearch(filters: CocktailSearchFilters) {
     void writeCocktailSearchCache(cacheKey, query.data.items);
   }, [query.isSuccess, query.data, isCacheableFilters, cacheKey]);
 
-  const isServingFromCache = !query.isSuccess && cached !== null;
-  const items = query.data?.items ?? cached ?? [];
+  // query.isError, not !query.isSuccess -- the old condition was true for
+  // *any* non-success state, including ordinary in-flight loading on every
+  // filter/scope change (a fresh queryKey always starts pending). That
+  // falsely flipped this to true while fully online, disabling every filter
+  // control and showing "you're offline" for the length of a normal
+  // request -- worse the slower/further away the API is. Only a genuinely
+  // failed request (offline, timeout, server error) should fall back to
+  // the cache.
+  const isServingFromCache = query.isError && cached !== null;
+  // Same reasoning as isServingFromCache above -- items must not silently
+  // fall back to a stale cache during ordinary pending/loading just because
+  // one happens to exist; only once we've actually decided we're serving
+  // from it.
+  const items = query.data?.items ?? (isServingFromCache ? cached : null) ?? [];
 
   return {
     ...query,

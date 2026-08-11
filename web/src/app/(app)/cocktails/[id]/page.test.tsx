@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { components } from "@/generated";
 
@@ -8,15 +8,19 @@ import CocktailDetailPage from "./page";
 
 type CocktailResult = components["schemas"]["CocktailResponse"];
 
-const { useCocktailMock, useCanEditCocktailMock, backMock } = vi.hoisted(() => ({
-  useCocktailMock: vi.fn(),
-  useCanEditCocktailMock: vi.fn(),
-  backMock: vi.fn(),
-}));
+const { useCocktailMock, useCanEditCocktailMock, useDeleteCocktailMock, backMock, pushMock, mutateMock } =
+  vi.hoisted(() => ({
+    useCocktailMock: vi.fn(),
+    useCanEditCocktailMock: vi.fn(),
+    useDeleteCocktailMock: vi.fn(),
+    backMock: vi.fn(),
+    pushMock: vi.fn(),
+    mutateMock: vi.fn(),
+  }));
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ id: "11111111-1111-4111-8111-111111111111" }),
-  useRouter: () => ({ back: backMock }),
+  useRouter: () => ({ back: backMock, push: pushMock }),
 }));
 
 vi.mock("@/hooks/use-cocktail", () => ({
@@ -25,6 +29,10 @@ vi.mock("@/hooks/use-cocktail", () => ({
 
 vi.mock("@/hooks/use-can-edit-cocktail", () => ({
   useCanEditCocktail: useCanEditCocktailMock,
+}));
+
+vi.mock("@/hooks/use-delete-cocktail", () => ({
+  useDeleteCocktail: useDeleteCocktailMock,
 }));
 
 vi.mock("@/hooks/use-ingredient-catalog", () => ({
@@ -57,12 +65,23 @@ function cocktail(overrides: Partial<CocktailResult> = {}): CocktailResult {
 }
 
 describe("CocktailDetailPage", () => {
+  beforeEach(() => {
+    mutateMock.mockReset();
+    pushMock.mockReset();
+    useDeleteCocktailMock.mockReturnValue({
+      mutate: mutateMock,
+      isPending: false,
+      isError: false,
+      error: undefined,
+    });
+  });
+
   it("shows a loading state", () => {
     useCocktailMock.mockReturnValue({ data: undefined, isLoading: true, isError: false });
     useCanEditCocktailMock.mockReturnValue(false);
     render(<CocktailDetailPage />);
 
-    expect(screen.getByText("Loading...")).toBeVisible();
+    expect(screen.getByRole("status", { name: "Loading cocktail" })).toBeVisible();
   });
 
   it("shows an error state", () => {
@@ -121,5 +140,68 @@ describe("CocktailDetailPage", () => {
     render(<CocktailDetailPage />);
 
     expect(screen.queryByRole("link", { name: "Edit" })).not.toBeInTheDocument();
+  });
+
+  it("shows a Delete button only when the user has permission", () => {
+    useCocktailMock.mockReturnValue({ data: cocktail(), isLoading: false, isError: false });
+    useCanEditCocktailMock.mockReturnValue(true);
+    render(<CocktailDetailPage />);
+
+    expect(screen.getByRole("button", { name: "Delete" })).toBeVisible();
+  });
+
+  it("hides the Delete button when the user lacks permission", () => {
+    useCocktailMock.mockReturnValue({ data: cocktail(), isLoading: false, isError: false });
+    useCanEditCocktailMock.mockReturnValue(false);
+    render(<CocktailDetailPage />);
+
+    expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
+  });
+
+  it("asks for confirmation before deleting, and does not call delete when Cancel is pressed", async () => {
+    useCocktailMock.mockReturnValue({ data: cocktail(), isLoading: false, isError: false });
+    useCanEditCocktailMock.mockReturnValue(true);
+    const user = userEvent.setup();
+    render(<CocktailDetailPage />);
+
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    expect(screen.getByRole("heading", { name: "Delete Old Fashioned?" })).toBeVisible();
+    expect(mutateMock).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("heading", { name: "Delete Old Fashioned?" })).not.toBeInTheDocument();
+    expect(mutateMock).not.toHaveBeenCalled();
+  });
+
+  it("deletes and navigates to /cocktails when the confirmation is accepted", async () => {
+    useCocktailMock.mockReturnValue({ data: cocktail(), isLoading: false, isError: false });
+    useCanEditCocktailMock.mockReturnValue(true);
+    mutateMock.mockImplementation((_id, { onSuccess }: { onSuccess: () => void }) => onSuccess());
+    const user = userEvent.setup();
+    render(<CocktailDetailPage />);
+
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    await user.click(screen.getByRole("button", { name: "Delete spec" }));
+
+    expect(mutateMock).toHaveBeenCalledWith("11111111-1111-4111-8111-111111111111", {
+      onSuccess: expect.any(Function),
+    });
+    expect(pushMock).toHaveBeenCalledWith("/cocktails");
+  });
+
+  it("shows the error message in the dialog when delete fails", async () => {
+    useCocktailMock.mockReturnValue({ data: cocktail(), isLoading: false, isError: false });
+    useCanEditCocktailMock.mockReturnValue(true);
+    useDeleteCocktailMock.mockReturnValue({
+      mutate: mutateMock,
+      isPending: false,
+      isError: true,
+      error: new Error("not allowed"),
+    });
+    const user = userEvent.setup();
+    render(<CocktailDetailPage />);
+
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    expect(screen.getByText("Couldn't delete — not allowed")).toBeVisible();
   });
 });

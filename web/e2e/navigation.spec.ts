@@ -8,17 +8,20 @@ test.describe("app navigation", () => {
 
     const nav = page.getByRole("navigation", { name: "Primary" });
 
+    const header = page.locator("header");
+
     await nav.getByRole("link", { name: "Library" }).click();
     await expect(page).toHaveURL(/\/cocktails$/);
-    await expect(page.getByRole("heading", { name: "Browse cocktails" })).toBeVisible();
+    await expect(header.getByText("Library")).toBeVisible();
+    await expect(page.getByLabel("Search cocktails")).toBeVisible();
 
     await nav.getByRole("link", { name: "My Orgs" }).click();
     await expect(page).toHaveURL(/\/orgs$/);
-    await expect(page.getByRole("heading", { name: "My orgs" })).toBeVisible();
+    await expect(header.getByText("My orgs")).toBeVisible();
 
     await nav.getByRole("link", { name: "My Profile" }).click();
     await expect(page).toHaveURL(/\/profile$/);
-    await expect(page.getByRole("heading", { name: "My profile" })).toBeVisible();
+    await expect(header.getByText("My profile")).toBeVisible();
     await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
 
     await nav.getByRole("link", { name: "Home" }).click();

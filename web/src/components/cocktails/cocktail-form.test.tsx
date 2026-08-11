@@ -86,6 +86,7 @@ describe("CocktailForm create mode", () => {
 
     await user.type(screen.getByLabelText("Name"), "Old Fashioned");
 
+    await user.click(screen.getByRole("tab", { name: "Ingredients" }));
     await user.click(screen.getByRole("button", { name: "Add ingredient line" }));
     await user.type(screen.getByLabelText("Search ingredient for line 1"), "Bourbon");
     await user.click(await screen.findByText("Bourbon"));

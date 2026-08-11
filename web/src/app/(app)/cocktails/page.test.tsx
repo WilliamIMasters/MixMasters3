@@ -104,11 +104,14 @@ describe("CocktailsPage", () => {
 
     expect(screen.getByText(/showing the last cached results/i)).toBeVisible();
     expect(screen.getByLabelText("Search cocktails")).toBeDisabled();
+    // Checked before opening Filters -- the sheet is modal, so once open it
+    // marks the rest of the page (including this button) inert, which is
+    // correct overlay behavior but would make this query fail to find it.
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
 
     await user.click(screen.getByRole("button", { name: "Filters" }));
     expect(screen.getByLabelText("Tag")).toBeDisabled();
     expect(screen.getByRole("button", { name: "Shaken" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
   });
 
   it("keeps every filter control hidden until the Filters toggle is opened", async () => {
@@ -165,7 +168,7 @@ describe("CocktailsPage", () => {
 
     render(<CocktailsPage />);
 
-    expect(screen.getByText("Loading...")).toBeVisible();
+    expect(screen.getByRole("status", { name: "Loading cocktails" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Next" })).not.toBeInTheDocument();
   });
 });

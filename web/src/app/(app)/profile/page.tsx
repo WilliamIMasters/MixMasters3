@@ -18,8 +18,6 @@ export default function ProfilePage() {
 
   return (
     <div className="flex max-w-sm flex-col gap-6">
-      <h1 className="text-2xl font-semibold">My profile</h1>
-
       <Card>
         <CardContent className="flex items-center gap-3">
           {user?.avatar_url ? (

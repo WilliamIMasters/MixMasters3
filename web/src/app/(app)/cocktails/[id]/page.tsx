@@ -1,15 +1,28 @@
 "use client";
 
-import { ArrowLeft, Pencil } from "lucide-react";
+import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { JiggerLine } from "@/components/ui/jigger-line";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { CocktailDetailSkeleton } from "@/components/cocktails/cocktail-detail-skeleton";
 import { useCanEditCocktail } from "@/hooks/use-can-edit-cocktail";
 import { useCocktail } from "@/hooks/use-cocktail";
+import { useDeleteCocktail } from "@/hooks/use-delete-cocktail";
 import { useIngredientCatalog } from "@/hooks/use-ingredient-catalog";
 
 export default function CocktailDetailPage() {
@@ -18,11 +31,13 @@ export default function CocktailDetailPage() {
   const { data: cocktail, isLoading, isError } = useCocktail(params.id);
   const { ingredients: catalog } = useIngredientCatalog();
   const canEdit = useCanEditCocktail(cocktail);
+  const deleteCocktail = useDeleteCocktail();
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   const ingredientName = (id: string) => catalog.find((i) => i.id === id)?.name ?? id;
 
   if (isLoading) {
-    return <p className="text-sm text-muted-foreground">Loading...</p>;
+    return <CocktailDetailSkeleton />;
   }
 
   if (isError || !cocktail) {
@@ -37,26 +52,67 @@ export default function CocktailDetailPage() {
 
   return (
     <div className="flex max-w-2xl flex-col gap-6">
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-sm"
-        aria-label="Back"
-        className="self-start"
-        onClick={() => router.back()}
-      >
-        <ArrowLeft aria-hidden="true" />
-      </Button>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Back"
+              className="self-start"
+              onClick={() => router.back()}
+            />
+          }
+        >
+          <ArrowLeft aria-hidden="true" />
+        </TooltipTrigger>
+        <TooltipContent side="right">Back</TooltipContent>
+      </Tooltip>
 
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold">{cocktail.name}</h1>
         <div className="flex items-center gap-2">
           {cocktail.is_classic && <Badge>Classic</Badge>}
           {canEdit && (
-            <Link href={`/cocktails/${cocktail.id}/edit`} className={buttonVariants({ variant: "outline", size: "sm" })}>
-              <Pencil data-icon="inline-start" aria-hidden="true" />
-              Edit
-            </Link>
+            <>
+              <Link href={`/cocktails/${cocktail.id}/edit`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                <Pencil data-icon="inline-start" aria-hidden="true" />
+                Edit
+              </Link>
+              <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+                <DialogTrigger render={<Button type="button" variant="destructive" size="sm" />}>
+                  <Trash2 data-icon="inline-start" aria-hidden="true" />
+                  Delete
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Delete {cocktail.name}?</DialogTitle>
+                    <DialogDescription>This can&apos;t be undone.</DialogDescription>
+                  </DialogHeader>
+                  {deleteCocktail.isError && (
+                    <p className="text-sm text-destructive-text">
+                      Couldn&apos;t delete — {deleteCocktail.error.message}
+                    </p>
+                  )}
+                  <DialogFooter>
+                    <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      disabled={deleteCocktail.isPending}
+                      onClick={() => {
+                        deleteCocktail.mutate(cocktail.id, {
+                          onSuccess: () => router.push("/cocktails"),
+                        });
+                      }}
+                    >
+                      {deleteCocktail.isPending ? "Deleting…" : "Delete spec"}
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+            </>
           )}
         </div>
       </div>

@@ -3,6 +3,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
 
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuthStore } from "@/lib/auth-store";
 import { queryClient } from "@/lib/query-client";
 
@@ -33,5 +34,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
     return null;
   }
 
-  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>{children}</TooltipProvider>
+    </QueryClientProvider>
+  );
 }

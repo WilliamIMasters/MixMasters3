@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { JiggerLine } from "@/components/ui/jigger-line";
 import { Label } from "@/components/ui/label";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { CreateCocktailFormValues } from "@/lib/create-cocktail-schema";
 
 import { IngredientCombobox } from "./ingredient-combobox";
@@ -147,29 +148,50 @@ function IngredientLineRow({
           would let adjacent hit zones overlap and risk mis-taps between
           Move up/down/Remove. */}
       <div className="flex gap-4">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Move ingredient up"
-          disabled={!canMoveUp}
-          onClick={onMoveUp}
-        >
-          ↑
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Move ingredient down"
-          disabled={!canMoveDown}
-          onClick={onMoveDown}
-        >
-          ↓
-        </Button>
-        <Button type="button" variant="ghost" size="icon-sm" aria-label="Remove ingredient" onClick={onRemove}>
-          ✕
-        </Button>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Move ingredient up"
+                disabled={!canMoveUp}
+                onClick={onMoveUp}
+              />
+            }
+          >
+            ↑
+          </TooltipTrigger>
+          <TooltipContent>Move up</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Move ingredient down"
+                disabled={!canMoveDown}
+                onClick={onMoveDown}
+              />
+            }
+          >
+            ↓
+          </TooltipTrigger>
+          <TooltipContent>Move down</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button type="button" variant="ghost" size="icon-sm" aria-label="Remove ingredient" onClick={onRemove} />
+            }
+          >
+            ✕
+          </TooltipTrigger>
+          <TooltipContent>Remove</TooltipContent>
+        </Tooltip>
       </div>
     </div>
   );
