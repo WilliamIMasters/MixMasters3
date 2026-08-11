@@ -8,19 +8,17 @@ import CocktailDetailPage from "./page";
 
 type CocktailResult = components["schemas"]["CocktailResponse"];
 
-const { useCocktailMock, useCanEditCocktailMock, useDeleteCocktailMock, backMock, pushMock, mutateMock } =
-  vi.hoisted(() => ({
-    useCocktailMock: vi.fn(),
-    useCanEditCocktailMock: vi.fn(),
-    useDeleteCocktailMock: vi.fn(),
-    backMock: vi.fn(),
-    pushMock: vi.fn(),
-    mutateMock: vi.fn(),
-  }));
+const { useCocktailMock, useCanEditCocktailMock, useDeleteCocktailMock, pushMock, mutateMock } = vi.hoisted(() => ({
+  useCocktailMock: vi.fn(),
+  useCanEditCocktailMock: vi.fn(),
+  useDeleteCocktailMock: vi.fn(),
+  pushMock: vi.fn(),
+  mutateMock: vi.fn(),
+}));
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ id: "11111111-1111-4111-8111-111111111111" }),
-  useRouter: () => ({ back: backMock, push: pushMock }),
+  useRouter: () => ({ push: pushMock }),
 }));
 
 vi.mock("@/hooks/use-cocktail", () => ({
@@ -111,16 +109,6 @@ describe("CocktailDetailPage", () => {
     render(<CocktailDetailPage />);
 
     expect(screen.queryByText("MixMasters")).not.toBeInTheDocument();
-  });
-
-  it("navigates back to the previous page when Back is pressed", async () => {
-    useCocktailMock.mockReturnValue({ data: cocktail(), isLoading: false, isError: false });
-    useCanEditCocktailMock.mockReturnValue(false);
-    const user = userEvent.setup();
-    render(<CocktailDetailPage />);
-
-    await user.click(screen.getByRole("button", { name: "Back" }));
-    expect(backMock).toHaveBeenCalledTimes(1);
   });
 
   it("shows an Edit link to /cocktails/{id}/edit only when the user has permission", () => {

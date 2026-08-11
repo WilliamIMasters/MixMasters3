@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { Fragment, useState } from "react";
@@ -18,7 +18,6 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { JiggerLine } from "@/components/ui/jigger-line";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { CocktailDetailSkeleton } from "@/components/cocktails/cocktail-detail-skeleton";
 import { useCanEditCocktail } from "@/hooks/use-can-edit-cocktail";
 import { useCocktail } from "@/hooks/use-cocktail";
@@ -52,24 +51,6 @@ export default function CocktailDetailPage() {
 
   return (
     <div className="flex max-w-2xl flex-col gap-6">
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Back"
-              className="self-start"
-              onClick={() => router.back()}
-            />
-          }
-        >
-          <ArrowLeft aria-hidden="true" />
-        </TooltipTrigger>
-        <TooltipContent side="right">Back</TooltipContent>
-      </Tooltip>
-
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold">{cocktail.name}</h1>
         <div className="flex items-center gap-2">

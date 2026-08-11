@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 
@@ -8,8 +9,10 @@ import { OfflineBanner } from "@/components/offline-banner";
 import { OrgSwitcher } from "@/components/org-switcher";
 import { BottomNav } from "@/components/shell/bottom-nav";
 import { Fab } from "@/components/shell/fab";
+import { Button } from "@/components/ui/button";
 import { JiggerLine } from "@/components/ui/jigger-line";
-import { usePageTitle } from "@/hooks/use-page-title";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { usePageTitle, useShowBackButton } from "@/hooks/use-page-title";
 import { usePublishElementHeight } from "@/hooks/use-publish-element-height";
 import { useAuthStore } from "@/lib/auth-store";
 
@@ -17,6 +20,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const isAuthenticated = useAuthStore((s) => Boolean(s.accessToken));
   const pageTitle = usePageTitle();
+  const showBackButton = useShowBackButton();
   const headerRef = useRef<HTMLElement>(null);
   // Published so a page's own sticky sub-header (e.g. the Browse page's
   // search bar) can dock directly below this one without a hardcoded guess
@@ -40,7 +44,27 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           page's own sticky sub-header, if any) stay visible on scroll. */}
       <header ref={headerRef} className="sticky top-0 z-(--z-sticky) flex flex-col bg-background">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-6 py-3">
-          <BrandMark label={pageTitle} />
+          <div className="flex items-center gap-2">
+            {showBackButton && (
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label="Back"
+                      onClick={() => router.back()}
+                    />
+                  }
+                >
+                  <ArrowLeft aria-hidden="true" />
+                </TooltipTrigger>
+                <TooltipContent side="right">Back</TooltipContent>
+              </Tooltip>
+            )}
+            <BrandMark label={pageTitle} />
+          </div>
           <div className="flex flex-wrap items-center gap-4">
             <OfflineBanner />
             <OrgSwitcher />

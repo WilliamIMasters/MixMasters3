@@ -32,3 +32,13 @@ export function usePageTitle(): string {
     EXACT_TITLES[pathname] ?? PREFIX_RULES.find((rule) => rule.test(pathname))?.title ?? DEFAULT_TITLE
   );
 }
+
+/** Whether the shell header's Back button should render for the current
+ * route. True on every screen reached by drilling into a record (a
+ * cocktail's detail/edit view, or the create form) -- false on the four
+ * primary BottomNav destinations (Home, Library, My orgs, My profile),
+ * which have no "back" within the app's own navigation to go to. */
+export function useShowBackButton(): boolean {
+  const pathname = usePathname();
+  return pathname.startsWith("/cocktails/");
+}
