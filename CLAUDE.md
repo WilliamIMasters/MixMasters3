@@ -29,7 +29,7 @@ See `docs/architecture.md` for layer responsibilities, `docs/data-model.md` for 
 ```bash
 # --- Full stack (self-hosted) ---
 docker compose up -d --build          # bring up postgres, redis, api, web
-docker compose run --rm seeder        # run the one-off seeder (Mix Masters Classics + ingredients)
+docker compose run --build --rm seeder # run the one-off seeder (Mix Masters Classics + ingredients) -- always --build: this service is profile-gated so `up --build` never rebuilds it, and `run` alone silently reuses a stale image
 docker compose down
 
 # --- API (Rust workspace, from /api) ---

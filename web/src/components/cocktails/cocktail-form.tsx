@@ -136,7 +136,7 @@ export function CocktailForm({ mode, cocktailId, initialValues }: CocktailFormPr
       </div>
 
       <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as "details" | "ingredients")}>
-        <TabsList>
+        <TabsList variant="line">
           <TabsTrigger value="details">Details</TabsTrigger>
           <TabsTrigger value="ingredients">Ingredients{ingredientCount > 0 && ` (${ingredientCount})`}</TabsTrigger>
         </TabsList>

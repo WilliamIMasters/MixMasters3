@@ -7,7 +7,7 @@ Self-hosted web app (installable as a PWA) for creating, managing, and searching
 ```bash
 cp .env.example .env   # fill in real secrets
 docker compose up -d --build
-docker compose run --rm seeder   # provisions Mix Masters Classics + ingredient tree
+docker compose run --build --rm seeder   # provisions Mix Masters Classics + ingredient tree
 ```
 
 Web: http://localhost:3000 · API: http://localhost:8080
