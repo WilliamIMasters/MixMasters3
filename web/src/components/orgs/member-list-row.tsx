@@ -11,8 +11,9 @@ import { useRemoveMember } from "@/hooks/use-remove-member";
 import { useUpdateMemberRole } from "@/hooks/use-update-member-role";
 import type { components } from "@/generated";
 import { roleAtLeast, type Role } from "@/lib/roles";
+import { cn } from "@/lib/utils";
 
-type OrgMember = components["schemas"]["OrgMemberResponse"];
+type OrgMember = components["schemas"]["MemberListItemResponse"];
 
 const ROLE_OPTIONS: Role[] = ["bartender", "supervisor", "manager"];
 const ROLE_OPTION_SET = new Set<string>(ROLE_OPTIONS);
@@ -37,12 +38,23 @@ interface MemberListRowProps {
   /** Whether the *viewer* (not this row) currently holds ownership --
    * drives whether a "Make Owner" action renders on this row. */
   viewerIsOwner: boolean;
+  /** Whether `member` is the viewer themself -- drives the row highlight. */
+  isCurrentUser: boolean;
 }
 
 /**
- * One row per org member (orgs-ui-design.md §3.2). There's no
- * avatar/display-name field on `OrgMemberResponse` beyond `user_id` --
- * rendered as-is rather than inventing a display name.
+ * One row per org member (orgs-ui-design.md §3.2). Shows `member.username`
+ * (joined server-side via `MemberListItemResponse`, see
+ * `api::orgs::handlers::MemberListItemResponse`) rather than the raw
+ * `user_id` -- `user_id` is still used internally for role-change/remove
+ * mutations and the owner/current-user comparisons below, just not rendered.
+ * A `data-user-id` attribute on the row's root exposes it for tests/tooling
+ * that need to target a specific member without depending on display text.
+ *
+ * The current user's own row gets a subtle neutral background highlight
+ * (`bg-muted/50`) -- not the accent color, both of this feature's accent
+ * "budget" slots are already spent (owner badge, invite-card left bar) per
+ * docs/design-system.md's single-accent rule.
  *
  * Role renders as an editable `Select` for managers, a static `Badge` for
  * everyone else. This branches on `useCurrentRole` directly rather than
@@ -70,7 +82,7 @@ interface MemberListRowProps {
  * Exactly one tooltip ever renders per control, so the two copies never
  * visually compete.
  */
-export function MemberListRow({ orgId, member, isOwner, viewerIsOwner }: MemberListRowProps) {
+export function MemberListRow({ orgId, member, isOwner, viewerIsOwner, isCurrentUser }: MemberListRowProps) {
   const currentRole = useCurrentRole();
   const isManager = roleAtLeast(currentRole, "manager");
   const updateRole = useUpdateMemberRole(orgId);
@@ -78,9 +90,15 @@ export function MemberListRow({ orgId, member, isOwner, viewerIsOwner }: MemberL
   const isOnline = useOnlineStatus();
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-2 last:border-b-0">
+    <div
+      data-user-id={member.user_id}
+      className={cn(
+        "flex flex-wrap items-center justify-between gap-3 border-b border-border py-2 last:border-b-0",
+        isCurrentUser && "bg-muted/50",
+      )}
+    >
       <div className="flex items-center gap-2">
-        <span className="font-mono text-sm">{member.user_id}</span>
+        <span className="text-sm">{member.username}</span>
         {isOwner && <Badge variant="owner">Owner</Badge>}
       </div>
 
@@ -96,7 +114,7 @@ export function MemberListRow({ orgId, member, isOwner, viewerIsOwner }: MemberL
                   items={ROLE_OPTIONS.map((role) => ({ value: role, label: roleLabel(role) }))}
                   disabled
                 >
-                  <SelectTrigger size="sm" disabled aria-label={`Role for ${member.user_id}`}>
+                  <SelectTrigger size="sm" disabled aria-label={`Role for ${member.username}`}>
                     <SelectValue />
                   </SelectTrigger>
                 </Select>
@@ -111,7 +129,7 @@ export function MemberListRow({ orgId, member, isOwner, viewerIsOwner }: MemberL
                   items={ROLE_OPTIONS.map((role) => ({ value: role, label: roleLabel(role) }))}
                   disabled
                 >
-                  <SelectTrigger size="sm" disabled aria-label={`Role for ${member.user_id}`}>
+                  <SelectTrigger size="sm" disabled aria-label={`Role for ${member.username}`}>
                     <SelectValue />
                   </SelectTrigger>
                 </Select>
@@ -124,7 +142,7 @@ export function MemberListRow({ orgId, member, isOwner, viewerIsOwner }: MemberL
               onValueChange={(value) => updateRole.mutate({ userId: member.user_id, role: value as string })}
               items={ROLE_OPTIONS.map((role) => ({ value: role, label: roleLabel(role) }))}
             >
-              <SelectTrigger size="sm" aria-label={`Role for ${member.user_id}`}>
+              <SelectTrigger size="sm" aria-label={`Role for ${member.username}`}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

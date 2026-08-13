@@ -15,13 +15,8 @@ function cocktailCountLabel(count: number): string {
  * One item in the Menus tab list (orgs-ui-design.md §3.2 Menus Tab): name,
  * description (if any), cocktail count. The whole card is a single `Link`
  * to `/orgs/[orgId]/menus/[menuId]`, following the same Card-wrapped-in-Link
- * pattern as `OrgCard`.
- *
- * That detail route is deliberately **not built** as part of this
- * milestone -- §3.2 explicitly calls it "a separate screen outside this
- * doc's scope." The link is live now and will 404 until a future milestone
- * adds the route; that's an intentional, known gap, not something this
- * component works around.
+ * pattern as `OrgCard`. That route shows the menu's cocktails (read-only)
+ * plus rename/delete for the menu itself.
  */
 export function MenuListItem({ orgId, menu }: { orgId: string; menu: MenuListItem }) {
   return (

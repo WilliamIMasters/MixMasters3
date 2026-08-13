@@ -109,6 +109,67 @@ async fn search_org_returns_only_that_orgs_cocktails() {
 }
 
 #[tokio::test]
+async fn search_filters_by_collection_id() {
+    let (state, _pg, _redis) = test_state().await;
+    let (token, _) = register(app_from(&state), "search-collection@example.com").await;
+    let ingredient = insert_ingredient(&state.db_pool).await;
+    let org_id = create_org(app_from(&state), &token, "Search Collection Bar").await;
+
+    let (status, menu_body) = request(
+        app_from(&state),
+        Method::POST,
+        &format!("/orgs/{org_id}/collections"),
+        Some(&token),
+        Some(json!({ "name": "Summer Menu", "description": null })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{menu_body:?}");
+    let collection_id = menu_body["id"].as_str().unwrap().to_string();
+
+    let (status, body) = request(
+        app_from(&state),
+        Method::POST,
+        "/cocktails",
+        Some(&token),
+        Some(json!({
+            "name": "In Menu",
+            "org_id": org_id,
+            "collection_id": collection_id,
+            "ingredients": [ingredient_line(ingredient)],
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{body:?}");
+
+    // Same org, no collection -- must not show up when filtering by collection_id.
+    let (status, body) = request(
+        app_from(&state),
+        Method::POST,
+        "/cocktails",
+        Some(&token),
+        Some(json!({ "name": "Not In Menu", "org_id": org_id, "ingredients": [ingredient_line(ingredient)] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{body:?}");
+
+    let (status, body) = search(
+        app_from(&state),
+        &token,
+        &format!("scope=org&org_id={org_id}&collection_id={collection_id}"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(names(&body["items"]), vec!["In Menu"]);
+
+    // Without the filter, both org cocktails show up.
+    let (status, body) = search(app_from(&state), &token, &format!("scope=org&org_id={org_id}")).await;
+    assert_eq!(status, StatusCode::OK);
+    let mut all_names = names(&body["items"]);
+    all_names.sort();
+    assert_eq!(all_names, vec!["In Menu", "Not In Menu"]);
+}
+
+#[tokio::test]
 async fn search_org_rejects_non_members() {
     let (state, _pg, _redis) = test_state().await;
     let (owner_token, _) = register(app_from(&state), "search-org-owner@example.com").await;

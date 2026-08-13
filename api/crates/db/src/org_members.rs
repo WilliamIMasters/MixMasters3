@@ -76,6 +76,43 @@ pub async fn list_by_org(pool: &DbPool, org_id: Uuid, page: i64) -> Result<Vec<O
     .map_err(DbError::Sqlx)
 }
 
+#[derive(Debug, Clone, sqlx::FromRow)]
+pub struct MemberWithUsername {
+    pub user_id: Uuid,
+    pub username: String,
+    pub role: String,
+    pub joined_at: DateTime<Utc>,
+}
+
+/// Same listing as `list_by_org`, plus each member's username -- the
+/// Members tab needs a human-readable identity to show instead of a raw
+/// `user_id` (orgs-ui-design.md §3.2). Mirrors `org_invites::list_pending_for_org`'s
+/// `JOIN users` shape.
+pub async fn list_by_org_with_username(
+    pool: &DbPool,
+    org_id: Uuid,
+    page: i64,
+) -> Result<Vec<MemberWithUsername>, DbError> {
+    let (limit, offset) = limit_offset(page);
+    sqlx::query_as!(
+        MemberWithUsername,
+        r#"
+        SELECT m.user_id, u.username, m.role, m.joined_at
+        FROM org_members m
+        JOIN users u ON u.id = m.user_id
+        WHERE m.org_id = $1
+        ORDER BY m.joined_at
+        LIMIT $2 OFFSET $3
+        "#,
+        org_id,
+        limit,
+        offset,
+    )
+    .fetch_all(pool)
+    .await
+    .map_err(DbError::Sqlx)
+}
+
 /// All org ids the user is a member of, standard orgs only (system orgs
 /// never have `org_members` rows, so this needs no filtering for that).
 /// Used to build the "All" search scope's `org_id = ANY(...)` list.

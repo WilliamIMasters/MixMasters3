@@ -458,6 +458,22 @@ export interface components {
             refresh_token: string;
         };
         /**
+         * @description `GET /orgs/{org_id}/members`'s response -- `OrgMemberResponse` plus a
+         *     username. Kept separate from `OrgMemberResponse` rather than adding the
+         *     username there universally, same reasoning as `OrgDetailResponse` vs
+         *     `OrgResponse` and `MenuListItemResponse` vs `CollectionResponse`:
+         *     `join_org`/`update_member_role`/`accept_invite` already have an
+         *     `OrgMember` in hand and don't need the extra query.
+         */
+        MemberListItemResponse: {
+            /** Format: date-time */
+            joined_at: string;
+            role: string;
+            /** Format: uuid */
+            user_id: string;
+            username: string;
+        };
+        /**
          * @description `GET /orgs/{org_id}/collections`'s response -- `CollectionResponse` plus
          *     a cocktail count. Kept separate from `CollectionResponse` rather than
          *     adding the count there universally, same reasoning as `OrgDetailResponse`
@@ -776,6 +792,7 @@ export interface operations {
                 glassware?: string | null;
                 method?: string | null;
                 tag?: string | null;
+                collection_id?: string | null;
                 ingredient?: string | null;
                 must_include?: string | null;
                 can_include?: string | null;
@@ -1702,7 +1719,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OrgMemberResponse"][];
+                    "application/json": components["schemas"]["MemberListItemResponse"][];
                 };
             };
             /** @description Not a member */

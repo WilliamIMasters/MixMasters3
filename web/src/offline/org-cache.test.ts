@@ -32,7 +32,7 @@ function orgDetail(id: string, name: string): OrgDetail {
 }
 
 function member(userId: string): OrgMember {
-  return { user_id: userId, role: "bartender", joined_at: "2026-01-01T00:00:00Z" };
+  return { user_id: userId, username: `user-${userId}`, role: "bartender", joined_at: "2026-01-01T00:00:00Z" };
 }
 
 function menu(id: string, orgId: string): MenuListItem {

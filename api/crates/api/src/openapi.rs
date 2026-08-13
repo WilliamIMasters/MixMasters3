@@ -76,6 +76,7 @@ impl Modify for SecurityAddon {
         orgs::handlers::OrgMembershipResponse,
         orgs::handlers::JoinOrgRequest,
         orgs::handlers::OrgMemberResponse,
+        orgs::handlers::MemberListItemResponse,
         orgs::handlers::UpdateMemberRoleRequest,
         orgs::handlers::CreateCollectionRequest,
         orgs::handlers::CollectionResponse,

@@ -72,6 +72,7 @@ export function MemberList({ orgId, ownerId }: MemberListProps) {
             member={member}
             isOwner={member.user_id === ownerId}
             viewerIsOwner={viewerIsOwner}
+            isCurrentUser={member.user_id === viewerId}
           />
         ))
       )}

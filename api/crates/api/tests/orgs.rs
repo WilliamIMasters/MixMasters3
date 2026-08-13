@@ -81,6 +81,31 @@ async fn join_via_invite_code_adds_bartender_member() {
 }
 
 #[tokio::test]
+async fn list_members_includes_each_members_username() {
+    let (state, _pg, _redis) = test_state().await;
+    let (manager_token, _) = common::register_with_username(app_from(&state), "member-username-manager@example.com", "managername").await;
+    let (bartender_token, _) = common::register_with_username(app_from(&state), "member-username-bartender@example.com", "bartendername").await;
+
+    let (org_id, invite_code) = create_org(app_from(&state), &manager_token, "Username Bar").await;
+    join_org(app_from(&state), &bartender_token, &invite_code).await;
+
+    let (status, members) = request(
+        app_from(&state),
+        Method::GET,
+        &format!("/orgs/{org_id}/members"),
+        Some(&manager_token),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let members = members.as_array().unwrap();
+    assert_eq!(members.len(), 2);
+    let usernames: Vec<&str> = members.iter().map(|m| m["username"].as_str().unwrap()).collect();
+    assert!(usernames.contains(&"managername"));
+    assert!(usernames.contains(&"bartendername"));
+}
+
+#[tokio::test]
 async fn join_with_invalid_invite_code_is_rejected() {
     let (state, _pg, _redis) = test_state().await;
     let (token, _) = register(app_from(&state), "bad-code@example.com").await;

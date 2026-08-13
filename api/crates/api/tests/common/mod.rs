@@ -75,10 +75,17 @@ pub async fn post_json(router: axum::Router, uri: &str, body: Value) -> (StatusC
 
 /// Registers a new user and returns `(access_token, user_id)`.
 pub async fn register(router: axum::Router, email: &str) -> (String, Uuid) {
+    register_with_username(router, email, "user").await
+}
+
+/// Same as `register`, but with a caller-chosen username -- needed by tests
+/// that assert on a specific username showing up somewhere (e.g. the member
+/// list), where `register`'s hardcoded "user" can't distinguish rows.
+pub async fn register_with_username(router: axum::Router, email: &str, username: &str) -> (String, Uuid) {
     let (status, body) = post_json(
         router,
         "/auth/register",
-        json!({ "email": email, "username": "user", "password": "password123" }),
+        json!({ "email": email, "username": username, "password": "password123" }),
     )
     .await;
     assert_eq!(status, StatusCode::CREATED, "register failed: {body:?}");

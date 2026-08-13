@@ -133,6 +133,31 @@ impl From<db::org_members::OrgMember> for OrgMemberResponse {
     }
 }
 
+/// `GET /orgs/{org_id}/members`'s response -- `OrgMemberResponse` plus a
+/// username. Kept separate from `OrgMemberResponse` rather than adding the
+/// username there universally, same reasoning as `OrgDetailResponse` vs
+/// `OrgResponse` and `MenuListItemResponse` vs `CollectionResponse`:
+/// `join_org`/`update_member_role`/`accept_invite` already have an
+/// `OrgMember` in hand and don't need the extra query.
+#[derive(Serialize, ToSchema)]
+pub struct MemberListItemResponse {
+    pub user_id: Uuid,
+    pub username: String,
+    pub role: String,
+    pub joined_at: DateTime<Utc>,
+}
+
+impl From<db::org_members::MemberWithUsername> for MemberListItemResponse {
+    fn from(m: db::org_members::MemberWithUsername) -> Self {
+        Self {
+            user_id: m.user_id,
+            username: m.username,
+            role: m.role,
+            joined_at: m.joined_at,
+        }
+    }
+}
+
 #[derive(Serialize, ToSchema)]
 pub struct OrgMembershipResponse {
     pub org_id: Uuid,
@@ -430,7 +455,7 @@ pub async fn delete_org(
     params(("org_id" = Uuid, Path, description = "Org id"), PaginationQuery),
     security(("bearer_auth" = [])),
     responses(
-        (status = 200, description = "Members, any role may view", body = [OrgMemberResponse]),
+        (status = 200, description = "Members, any role may view", body = [MemberListItemResponse]),
         (status = 403, description = "Not a member", body = ErrorResponse),
     )
 )]
@@ -439,9 +464,10 @@ pub async fn list_members(
     claims: JwtClaims,
     Path(org_id): Path<Uuid>,
     Query(pagination): Query<PaginationQuery>,
-) -> Result<Json<Vec<OrgMemberResponse>>, ApiError> {
+) -> Result<Json<Vec<MemberListItemResponse>>, ApiError> {
     authz::require_org_read_access(&state.db_pool, org_id, claims.sub).await?;
-    let members = db::org_members::list_by_org(&state.db_pool, org_id, pagination.page.unwrap_or(1)).await?;
+    let members =
+        db::org_members::list_by_org_with_username(&state.db_pool, org_id, pagination.page.unwrap_or(1)).await?;
     Ok(Json(members.into_iter().map(Into::into).collect()))
 }
 

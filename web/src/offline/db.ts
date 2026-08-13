@@ -29,7 +29,7 @@ export interface CachedCocktailSearchScope {
 // `CachedCocktail` above -- see orgs-ui-design.md §6 Offline Behaviour.
 export type OrgSummary = components["schemas"]["OrgSummaryResponse"];
 export type OrgDetail = components["schemas"]["OrgDetailResponse"];
-export type OrgMember = components["schemas"]["OrgMemberResponse"];
+export type OrgMember = components["schemas"]["MemberListItemResponse"];
 export type MenuListItem = components["schemas"]["MenuListItemResponse"];
 
 // Page-1-only snapshot of a single org's member list. Unlike
