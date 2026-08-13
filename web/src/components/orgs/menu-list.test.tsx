@@ -1,0 +1,158 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { ReactElement } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { MenuList } from "./menu-list";
+
+const { useOrgCollections, menuItemMock, createMenuButtonMock } = vi.hoisted(() => ({
+  useOrgCollections: vi.fn(),
+  menuItemMock: vi.fn((props: { menu: { id: string } }): ReactElement => <div>{props.menu.id}</div>),
+  createMenuButtonMock: vi.fn(
+    (props: { triggerLabel?: string }): ReactElement => (
+      <button type="button">{props.triggerLabel ?? "Create menu"}</button>
+    ),
+  ),
+}));
+
+vi.mock("@/hooks/use-org-collections", () => ({ useOrgCollections }));
+vi.mock("@/components/orgs/menu-list-item", () => ({
+  MenuListItem: (props: { menu: { id: string } }) => menuItemMock(props),
+}));
+vi.mock("@/components/orgs/create-menu-button", () => ({
+  CreateMenuButton: (props: { triggerLabel?: string }) => createMenuButtonMock(props),
+}));
+
+const MENUS = Array.from({ length: 3 }, (_, i) => ({
+  id: `m${i}`,
+  org_id: "org-1",
+  name: `Menu ${i}`,
+  description: null,
+  cocktail_count: 0,
+  created_at: "2026-01-01T00:00:00Z",
+}));
+
+describe("MenuList", () => {
+  beforeEach(() => {
+    menuItemMock.mockClear();
+    createMenuButtonMock.mockClear();
+  });
+
+  it("shows a loading state", () => {
+    useOrgCollections.mockReturnValue({
+      menus: [],
+      isLoading: true,
+      isError: false,
+      isServingFromCache: false,
+      isReady: false,
+    });
+    render(<MenuList orgId="org-1" />);
+
+    expect(screen.getByRole("status", { name: "Loading menus" })).toBeVisible();
+  });
+
+  it("shows an error state", () => {
+    useOrgCollections.mockReturnValue({
+      menus: [],
+      isLoading: false,
+      isError: true,
+      isServingFromCache: false,
+      isReady: false,
+    });
+    render(<MenuList orgId="org-1" />);
+
+    expect(screen.getByText("Couldn't load menus.")).toBeVisible();
+  });
+
+  it("shows an empty state with an inline Create Menu prompt", () => {
+    useOrgCollections.mockReturnValue({
+      menus: [],
+      isLoading: false,
+      isError: false,
+      isServingFromCache: false,
+      isReady: true,
+    });
+    render(<MenuList orgId="org-1" />);
+
+    expect(screen.getByText("No menus yet.")).toBeVisible();
+    expect(createMenuButtonMock).toHaveBeenCalledWith(
+      expect.objectContaining({ triggerLabel: "Create your first menu" }),
+    );
+  });
+
+  it("renders one item per menu", () => {
+    useOrgCollections.mockReturnValue({
+      menus: MENUS,
+      isLoading: false,
+      isError: false,
+      isServingFromCache: false,
+      isReady: true,
+    });
+    render(<MenuList orgId="org-1" />);
+
+    expect(menuItemMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("disables Prev on the first page and Next when fewer than a full page returns", async () => {
+    useOrgCollections.mockReturnValue({
+      menus: MENUS,
+      isLoading: false,
+      isError: false,
+      isServingFromCache: false,
+      isReady: true,
+    });
+    const user = userEvent.setup();
+    render(<MenuList orgId="org-1" />);
+
+    expect(screen.getByRole("button", { name: "Prev" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    // Disabled button clicks are no-ops; still page 1.
+    expect(screen.getByText("Page 1")).toBeVisible();
+  });
+
+  it("enables Next when a full page of menus comes back, and paginates forward", async () => {
+    const fullPage = Array.from({ length: 20 }, (_, i) => ({
+      id: `m${i}`,
+      org_id: "org-1",
+      name: `Menu ${i}`,
+      description: null,
+      cocktail_count: 0,
+      created_at: "2026-01-01T00:00:00Z",
+    }));
+    useOrgCollections.mockReturnValue({
+      menus: fullPage,
+      isLoading: false,
+      isError: false,
+      isServingFromCache: false,
+      isReady: true,
+    });
+    const user = userEvent.setup();
+    render(<MenuList orgId="org-1" />);
+
+    const nextButton = screen.getByRole("button", { name: "Next" });
+    expect(nextButton).toBeEnabled();
+
+    await user.click(nextButton);
+    expect(screen.getByText("Page 2")).toBeVisible();
+    expect(useOrgCollections).toHaveBeenCalledWith("org-1", 2);
+  });
+
+  it("shows cached menus immediately when offline instead of a skeleton or error, with Next disabled", () => {
+    useOrgCollections.mockReturnValue({
+      menus: MENUS,
+      isLoading: false,
+      isError: true,
+      isServingFromCache: true,
+      isReady: true,
+    });
+    render(<MenuList orgId="org-1" />);
+
+    expect(screen.queryByRole("status", { name: "Loading menus" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Couldn't load menus.")).not.toBeInTheDocument();
+    expect(menuItemMock).toHaveBeenCalledTimes(3);
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+    expect(screen.getByText(/you're offline/i)).toBeVisible();
+  });
+});

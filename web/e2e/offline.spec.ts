@@ -19,6 +19,9 @@ test.describe("offline", () => {
 
     await page.getByLabel("Name").fill("Offline Old Fashioned");
     await page.getByRole("button", { name: "Stirred" }).click();
+    // "Add ingredient line" lives on the Ingredients tab, not the default
+    // Details tab.
+    await page.getByRole("tab", { name: "Ingredients" }).click();
     await page.getByRole("button", { name: "Add ingredient line" }).click();
     await page.getByLabel("Search ingredient for line 1").focus();
     await page.keyboard.type("Bourbon");
@@ -42,6 +45,9 @@ test.describe("offline", () => {
     await expect(page.getByText(/you.?re offline/i).first()).toBeVisible();
 
     await page.goto("/cocktails/new");
+    // Fresh mount of the form -- tab state resets to Details, so this needs
+    // the same Ingredients-tab switch as the pre-offline setup above.
+    await page.getByRole("tab", { name: "Ingredients" }).click();
     await page.getByRole("button", { name: "Add ingredient line" }).click();
     await page.getByLabel("Search ingredient for line 1").focus();
     await page.keyboard.type("Bourbon");

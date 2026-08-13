@@ -28,8 +28,16 @@ test.describe("search: Mix Masters Classics badge", () => {
     // org creation itself isn't what this scenario is testing.
     await createOrgForCurrentUser(page, `Search Classics Bar ${Date.now()}`);
     await searchOldFashioned(page, "org");
-    await expect(page.getByRole("combobox", { name: "Switch organisation" })).toBeVisible();
-    await expect(page.getByText("Old Fashioned", { exact: true })).toHaveCount(0);
+    // No OrgSwitcher anymore (removed in the orgs-ui rework, replaced by
+    // `useDefaultOrgContext`'s layout-level fallback) -- waiting for the
+    // empty-state message is the equivalent "org-scoped search actually
+    // executed" signal the switcher's visibility used to stand in for. If
+    // `currentOrgId` were never populated, `useCocktailSearch`'s query stays
+    // disabled entirely (see its `enabled` condition) and this text would
+    // never appear, so this still catches that failure mode -- unlike just
+    // asserting zero "Old Fashioned" cards, which a never-run query would
+    // also trivially satisfy.
     await expect(page.getByText("No cocktails match these filters.")).toBeVisible();
+    await expect(page.getByText("Old Fashioned", { exact: true })).toHaveCount(0);
   });
 });

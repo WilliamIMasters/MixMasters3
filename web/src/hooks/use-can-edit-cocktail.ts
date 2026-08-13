@@ -12,8 +12,8 @@ interface EditableCocktail {
 /**
  * Mirrors the backend's own `authz::authorize_cocktail_write` exactly:
  * owner-only for a personal cocktail, supervisor+ (via the caller's role in
- * THAT cocktail's own org, not whichever org is currently selected in the
- * OrgSwitcher) for an org cocktail. A system-org (Mix Masters Classics)
+ * THAT cocktail's own org, not whichever org is currently active as
+ * `currentOrgId`) for an org cocktail. A system-org (Mix Masters Classics)
  * cocktail is never editable -- not via an org_id comparison, but because
  * the system org is never joinable, so `orgs` can never contain a
  * membership row for it and the role lookup below naturally comes up empty.

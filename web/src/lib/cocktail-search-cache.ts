@@ -16,9 +16,10 @@ export function isDefaultBrowse(filters: CocktailSearchFilters): boolean {
   );
 }
 
-/** Org-qualified so switching orgs via OrgSwitcher never serves a different
- * org's cached list. `null` means nothing is cacheable for this filter set
- * (org scope with no org selected). */
+/** Org-qualified so switching `currentOrgId` (by visiting a different org's
+ * detail page, per orgs-ui-design.md §1) never serves a different org's
+ * cached list. `null` means nothing is cacheable for this filter set (org
+ * scope with no org selected). */
 export function scopeCacheKey(filters: Pick<CocktailSearchFilters, "scope">, currentOrgId: string | null): string | null {
   if (filters.scope === "org") {
     return currentOrgId ? `org:${currentOrgId}` : null;

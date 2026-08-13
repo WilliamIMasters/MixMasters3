@@ -21,9 +21,22 @@ test.describe("create-cocktail speed", () => {
 
     await page.getByRole("button", { name: "Stirred" }).focus();
     await page.keyboard.press("Enter");
-    await page.getByRole("button", { name: "Rocks" }).focus();
-    await page.keyboard.press("Enter");
+    // Glassware is a free-text combobox now (GlasswareCombobox), not a chip
+    // group -- typed text is the live value as-is, no suggestion selection
+    // required.
+    await page.getByLabel("Glassware").focus();
+    await page.keyboard.type("Rocks");
+    // Closes the suggestion popup without clearing the typed value (already
+    // live-synced via onInputValueChange) -- otherwise it stays open/active
+    // and the next focus() below hangs.
+    await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Cubed" }).focus();
+    await page.keyboard.press("Enter");
+
+    // "Add ingredient line" lives on the Ingredients tab, not the default
+    // Details tab -- switch via keyboard, matching this test's "no .click()"
+    // theme.
+    await page.getByRole("tab", { name: "Ingredients" }).focus();
     await page.keyboard.press("Enter");
 
     await page.getByRole("button", { name: "Add ingredient line" }).focus();
@@ -59,6 +72,9 @@ test.describe("create-cocktail speed", () => {
   test("ingredient autocomplete renders a suggestion in under 200ms", async ({ page }) => {
     await registerFreshUser(page, { emailPrefix: "speed", username: "speedtester" });
     await page.goto("/cocktails/new");
+    // "Add ingredient line" lives on the Ingredients tab, not the default
+    // Details tab.
+    await page.getByRole("tab", { name: "Ingredients" }).click();
     await page.getByRole("button", { name: "Add ingredient line" }).click();
 
     // Wait for the catalog's one-time initial load so the timed keystroke

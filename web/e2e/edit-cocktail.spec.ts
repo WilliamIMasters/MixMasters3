@@ -19,6 +19,9 @@ test.describe("edit cocktail", () => {
     await expect(page.getByRole("button", { name: /^Org:/ })).toBeEnabled({ timeout: 10_000 });
     await page.getByRole("button", { name: /^Org:/ }).click();
 
+    // "Add ingredient line" lives on the Ingredients tab, not the default
+    // Details tab.
+    await page.getByRole("tab", { name: "Ingredients" }).click();
     await page.getByRole("button", { name: "Add ingredient line" }).click();
     await page.getByLabel("Search ingredient for line 1").fill("Tequila");
     await page.getByText("Tequila", { exact: true }).waitFor();

@@ -148,6 +148,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orgs/invites/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_my_invites"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/invites/{invite_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["accept_invite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/invites/{invite_id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["decline_invite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/orgs/join": {
         parameters: {
             query?: never;
@@ -172,6 +220,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["list_my_orgs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_org_summary"];
         put?: never;
         post?: never;
         delete?: never;
@@ -212,6 +276,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orgs/{org_id}/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_org_invites"];
+        put?: never;
+        post: operations["create_invite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/orgs/{org_id}/members": {
         parameters: {
             query?: never;
@@ -242,6 +322,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["update_member_role"];
+        trace?: never;
+    };
+    "/orgs/{org_id}/transfer-ownership": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["transfer_ownership"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
 }
@@ -310,6 +406,9 @@ export interface components {
             description?: string | null;
             name: string;
         };
+        CreateInviteRequest: {
+            email: string;
+        };
         CreateOrgRequest: {
             description?: string | null;
             name: string;
@@ -358,6 +457,60 @@ export interface components {
         LogoutRequest: {
             refresh_token: string;
         };
+        /**
+         * @description `GET /orgs/{org_id}/collections`'s response -- `CollectionResponse` plus
+         *     a cocktail count. Kept separate from `CollectionResponse` rather than
+         *     adding the count there universally, same reasoning as `OrgDetailResponse`
+         *     vs `OrgResponse`: `get_collection`/`update_collection`/`delete_collection`
+         *     (standalone `collections::handlers`) have a plain `Collection` in hand and
+         *     don't need the extra query.
+         */
+        MenuListItemResponse: {
+            /** Format: int64 */
+            cocktail_count: number;
+            /** Format: date-time */
+            created_at: string;
+            description?: string | null;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: uuid */
+            org_id: string;
+        };
+        /**
+         * @description `GET /orgs/{org_id}`'s response -- `OrgResponse` plus member/menu counts.
+         *     Kept separate from `OrgResponse` rather than adding the counts there
+         *     universally, so `create_org`/`update_org`/`delete_org` (which already have
+         *     an `Org` in hand) don't pay for an extra counts query they never use.
+         */
+        OrgDetailResponse: {
+            /** Format: date-time */
+            created_at: string;
+            description?: string | null;
+            /** Format: uuid */
+            id: string;
+            invite_code?: string | null;
+            /** Format: int64 */
+            member_count: number;
+            /** Format: int64 */
+            menu_count: number;
+            name: string;
+            /** Format: uuid */
+            owner_id?: string | null;
+        };
+        OrgInviteResponse: {
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            invited_by: string;
+            /** Format: uuid */
+            invited_user_id: string;
+            /** Format: uuid */
+            org_id: string;
+            status: string;
+        };
         OrgMemberResponse: {
             /** Format: date-time */
             joined_at: string;
@@ -371,6 +524,15 @@ export interface components {
             org_name: string;
             role: string;
         };
+        OrgPendingInviteResponse: {
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            invited_user_id: string;
+            invited_username: string;
+        };
         OrgResponse: {
             /** Format: date-time */
             created_at: string;
@@ -379,6 +541,31 @@ export interface components {
             id: string;
             invite_code?: string | null;
             name: string;
+            /**
+             * Format: uuid
+             * @description `None` only for the system org -- see `db::orgs::Org::owner_id`.
+             */
+            owner_id?: string | null;
+        };
+        OrgSummaryResponse: {
+            /** Format: int64 */
+            member_count: number;
+            /** Format: int64 */
+            menu_count: number;
+            /** Format: uuid */
+            org_id: string;
+            org_name: string;
+            role: string;
+        };
+        PendingInviteResponse: {
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            id: string;
+            invited_by_username: string;
+            /** Format: uuid */
+            org_id: string;
+            org_name: string;
         };
         RefreshRequest: {
             refresh_token: string;
@@ -396,6 +583,10 @@ export interface components {
         TokenPair: {
             access_token: string;
             refresh_token: string;
+        };
+        TransferOwnershipRequest: {
+            /** Format: uuid */
+            new_owner_user_id: string;
         };
         UpdateCocktailRequest: {
             /** Format: uuid */
@@ -988,6 +1179,126 @@ export interface operations {
             };
         };
     };
+    list_my_invites: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pending invites addressed to the caller, across every org */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingInviteResponse"][];
+                };
+            };
+        };
+    };
+    accept_invite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Invite id */
+                invite_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Invite accepted, caller added as bartender */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgMemberResponse"];
+                };
+            };
+            /** @description Caller is not the invited user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invite not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invite already actioned, or caller is already a member */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    decline_invite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Invite id */
+                invite_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Invite declined */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgInviteResponse"];
+                };
+            };
+            /** @description Caller is not the invited user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invite not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invite already actioned */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     join_org: {
         parameters: {
             query?: never;
@@ -1041,6 +1352,26 @@ export interface operations {
             };
         };
     };
+    list_org_summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Every org the caller belongs to, with role and member/menu counts -- powers the Orgs List screen */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgSummaryResponse"][];
+                };
+            };
+        };
+    };
     get_org: {
         parameters: {
             query?: never;
@@ -1053,13 +1384,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Org details */
+            /** @description Org details, including member/menu counts */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OrgResponse"];
+                    "application/json": components["schemas"]["OrgDetailResponse"];
                 };
             };
             /** @description Not a member */
@@ -1195,7 +1526,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CollectionResponse"][];
+                    "application/json": components["schemas"]["MenuListItemResponse"][];
                 };
             };
             /** @description Not a member */
@@ -1245,6 +1576,103 @@ export interface operations {
             };
             /** @description Not supervisor+, or the system org */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_org_invites: {
+        parameters: {
+            query?: {
+                page?: number | null;
+            };
+            header?: never;
+            path: {
+                /** @description Org id */
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pending invites for this org -- the Members tab's "Pending" rows, any role may view */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgPendingInviteResponse"][];
+                };
+            };
+            /** @description Not a member */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_invite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Org id */
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateInviteRequest"];
+            };
+        };
+        responses: {
+            /** @description Invite created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgInviteResponse"];
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not a manager, or the system org */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No user with that email */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Already a member, or already has a pending invite */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1309,7 +1737,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Not a manager, or the system org */
+            /** @description Not a manager, the system org, or the target is the org's owner */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1365,7 +1793,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Not a manager, or the system org */
+            /** @description Not a manager, the system org, or the target is the org's owner */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1375,6 +1803,51 @@ export interface operations {
                 };
             };
             /** @description Member not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    transfer_ownership: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Org id */
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransferOwnershipRequest"];
+            };
+        };
+        responses: {
+            /** @description Ownership transferred, target promoted to manager if needed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgDetailResponse"];
+                };
+            };
+            /** @description Caller is not the org's owner, or the system org */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Target is not a member of this org */
             404: {
                 headers: {
                     [name: string]: unknown;

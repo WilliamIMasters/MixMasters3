@@ -16,16 +16,19 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/lib/auth-store", () => ({
-  useAuthStore: (selector: (s: { accessToken: string | null; currentOrgId: string | null }) => unknown) =>
-    selector({ accessToken: "token", currentOrgId: null }),
-}));
-
-vi.mock("@/hooks/use-my-orgs", () => ({
-  useMyOrgs: () => ({ data: [], isLoading: false }),
+  useAuthStore: (selector: (s: { accessToken: string | null }) => unknown) => selector({ accessToken: "token" }),
 }));
 
 vi.mock("@/hooks/use-online-status", () => ({
   useOnlineStatus: () => true,
+}));
+
+// `useDefaultOrgContext` (mirrors the old OrgSwitcher's auto-select-first-org
+// effect) pulls in `useMyOrgs`, which needs a live QueryClient this layout
+// test never sets up -- mocked out since org data isn't what this file
+// exercises.
+vi.mock("@/hooks/use-my-orgs", () => ({
+  useMyOrgs: () => ({ data: undefined, isLoading: false, isError: false }),
 }));
 
 describe("AppLayout", () => {

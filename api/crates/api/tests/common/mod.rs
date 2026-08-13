@@ -103,17 +103,21 @@ pub async fn insert_ingredient(pool: &db::DbPool) -> Uuid {
 /// Inserts an org (of any `org_type`) with `user_id` as a member with `role`,
 /// directly via SQL. Used to set up states the real API can never produce on
 /// its own -- e.g. a `manager` membership in a `system` org, which has no
-/// join path and no `org_members` rows in production.
+/// join path and no `org_members` rows in production. For a `standard` org,
+/// `user_id` also becomes its owner (the `orgs_owner_id_matches_org_type`
+/// CHECK requires every standard org to have one); system orgs stay ownerless.
 pub async fn insert_org_with_member(
     pool: &db::DbPool,
     user_id: Uuid,
     role: &str,
     org_type: &str,
 ) -> Uuid {
+    let owner_id = (org_type == "standard").then_some(user_id);
     let org_id: Uuid = sqlx::query_scalar!(
-        "INSERT INTO orgs (name, org_type) VALUES ($1, $2) RETURNING id",
+        "INSERT INTO orgs (name, org_type, owner_id) VALUES ($1, $2, $3) RETURNING id",
         format!("Test Org {}", Uuid::new_v4()),
         org_type,
+        owner_id,
     )
     .fetch_one(pool)
     .await

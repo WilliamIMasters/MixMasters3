@@ -117,7 +117,8 @@ export function CocktailForm({ mode, cocktailId, initialValues }: CocktailFormPr
 
   // Ownership is fixed at creation and not editable here -- the org name
   // shown is the cocktail's OWN org (from initialValues), not whichever org
-  // happens to be selected in the header's OrgSwitcher.
+  // is currently active as `currentOrgId` (set by visiting an org's detail
+  // page, per orgs-ui-design.md §1 -- there's no header switcher anymore).
   const editOrgName =
     mode === "edit" && ownerContext?.kind === "org"
       ? orgs?.find((o) => o.org_id === ownerContext.orgId)?.org_name

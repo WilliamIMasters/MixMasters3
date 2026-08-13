@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        INSERT INTO orgs (id, name, description, org_type, created_by, invite_code)\n        VALUES ($1, $2, $3, 'system', NULL, NULL)\n        ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description\n        RETURNING id, name, description, org_type, created_by, invite_code, created_at\n        ",
+  "query": "\n        INSERT INTO orgs (id, name, description, org_type, created_by, invite_code, owner_id)\n        VALUES ($1, $2, $3, 'system', NULL, NULL, NULL)\n        ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description\n        RETURNING id, name, description, org_type, created_by, invite_code, created_at, owner_id\n        ",
   "describe": {
     "columns": [
       {
@@ -37,6 +37,11 @@
         "ordinal": 6,
         "name": "created_at",
         "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 7,
+        "name": "owner_id",
+        "type_info": "Uuid"
       }
     ],
     "parameters": {
@@ -53,8 +58,9 @@
       false,
       true,
       true,
-      false
+      false,
+      true
     ]
   },
-  "hash": "26da89f2233e9f0c841364c512daca505e3a1b091d69d15e4f465d2c8fadcd41"
+  "hash": "d7114beedc1ee50d8f82890e7bbc6be07fae61d6670d03602c14294650767ae3"
 }

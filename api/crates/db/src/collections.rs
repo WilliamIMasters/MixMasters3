@@ -50,14 +50,34 @@ pub async fn find_by_id(pool: &DbPool, id: Uuid) -> Result<Option<Collection>, D
     .map_err(DbError::Sqlx)
 }
 
-pub async fn list_by_org(pool: &DbPool, org_id: Uuid, page: i64) -> Result<Vec<Collection>, DbError> {
+#[derive(Debug, Clone, sqlx::FromRow)]
+pub struct CollectionWithCount {
+    pub id: Uuid,
+    pub name: String,
+    pub description: Option<String>,
+    pub org_id: Uuid,
+    pub created_at: DateTime<Utc>,
+    pub cocktail_count: i64,
+}
+
+/// Same listing as `list_by_org`, plus each collection's cocktail count --
+/// the Menus tab's list item needs it (orgs-ui-design.md §3.2), one query
+/// rather than N+1 per item.
+pub async fn list_by_org_with_counts(
+    pool: &DbPool,
+    org_id: Uuid,
+    page: i64,
+) -> Result<Vec<CollectionWithCount>, DbError> {
     let (limit, offset) = limit_offset(page);
     sqlx::query_as!(
-        Collection,
+        CollectionWithCount,
         r#"
-        SELECT id, name, description, org_id, created_by, created_at FROM collections
-        WHERE org_id = $1
-        ORDER BY created_at
+        SELECT
+            c.id, c.name, c.description, c.org_id, c.created_at,
+            (SELECT COUNT(*) FROM cocktails ck WHERE ck.collection_id = c.id) AS "cocktail_count!"
+        FROM collections c
+        WHERE c.org_id = $1
+        ORDER BY c.created_at
         LIMIT $2 OFFSET $3
         "#,
         org_id,

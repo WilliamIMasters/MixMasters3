@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        INSERT INTO orgs (name, description, org_type, created_by, invite_code)\n        VALUES ($1, $2, 'standard', $3, $4)\n        RETURNING id, name, description, org_type, created_by, invite_code, created_at\n        ",
+  "query": "SELECT id, name, description, org_type, created_by, invite_code, created_at, owner_id FROM orgs WHERE id = $1",
   "describe": {
     "columns": [
       {
@@ -37,14 +37,16 @@
         "ordinal": 6,
         "name": "created_at",
         "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 7,
+        "name": "owner_id",
+        "type_info": "Uuid"
       }
     ],
     "parameters": {
       "Left": [
-        "Text",
-        "Text",
-        "Uuid",
-        "Text"
+        "Uuid"
       ]
     },
     "nullable": [
@@ -54,8 +56,9 @@
       false,
       true,
       true,
-      false
+      false,
+      true
     ]
   },
-  "hash": "ab2b294bfa5f5649ae283e072d8a86dc77338512f2a1a9ba51fe91f2cb979917"
+  "hash": "a9881336ddf37b8f165c81a3e51bf7d8bed539c265fc0536e6bc2f27df429290"
 }

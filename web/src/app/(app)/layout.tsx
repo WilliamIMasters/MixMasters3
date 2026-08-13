@@ -6,12 +6,12 @@ import { useEffect, useRef } from "react";
 
 import { BrandMark } from "@/components/brand-mark";
 import { OfflineBanner } from "@/components/offline-banner";
-import { OrgSwitcher } from "@/components/org-switcher";
 import { BottomNav } from "@/components/shell/bottom-nav";
 import { Fab } from "@/components/shell/fab";
 import { Button } from "@/components/ui/button";
 import { JiggerLine } from "@/components/ui/jigger-line";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useDefaultOrgContext } from "@/hooks/use-default-org-context";
 import { usePageTitle, useShowBackButton } from "@/hooks/use-page-title";
 import { usePublishElementHeight } from "@/hooks/use-publish-element-height";
 import { useAuthStore } from "@/lib/auth-store";
@@ -24,8 +24,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const headerRef = useRef<HTMLElement>(null);
   // Published so a page's own sticky sub-header (e.g. the Browse page's
   // search bar) can dock directly below this one without a hardcoded guess
-  // -- this header's real height varies (offline banner, org switcher).
+  // -- this header's real height varies (offline banner).
   usePublishElementHeight(headerRef, "--app-header-height");
+  // No visible UI (OrgSwitcher's dropdown is gone for good), but still needs
+  // to run on every authenticated page the way OrgSwitcher used to, so a
+  // sensible default org context exists before the user ever visits an org
+  // detail page -- see the hook's own doc comment.
+  useDefaultOrgContext();
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -39,9 +44,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen flex-col">
-      {/* Page-level utility (brand, offline status, org context) -- primary
-          navigation lives in BottomNav below, not here. Sticky so it (and a
-          page's own sticky sub-header, if any) stay visible on scroll. */}
+      {/* Page-level utility (brand, offline status) -- primary navigation
+          lives in BottomNav below, not here. Org context is now set by
+          visiting an org's detail page (`/orgs/[orgId]`), not a header
+          control -- see orgs-ui-design.md §1. Sticky so it (and a page's
+          own sticky sub-header, if any) stay visible on scroll. */}
       <header ref={headerRef} className="sticky top-0 z-(--z-sticky) flex flex-col bg-background">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-6 py-3">
           <div className="flex items-center gap-2">
@@ -67,7 +74,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </div>
           <div className="flex flex-wrap items-center gap-4">
             <OfflineBanner />
-            <OrgSwitcher />
           </div>
         </div>
         <JiggerLine />

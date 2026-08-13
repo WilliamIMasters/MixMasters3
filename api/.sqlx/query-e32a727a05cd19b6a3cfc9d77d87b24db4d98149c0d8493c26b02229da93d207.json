@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, name, description, org_type, created_by, invite_code, created_at FROM orgs WHERE id = $1",
+  "query": "\n        UPDATE orgs SET owner_id = $2\n        WHERE id = $1\n        RETURNING id, name, description, org_type, created_by, invite_code, created_at, owner_id\n        ",
   "describe": {
     "columns": [
       {
@@ -37,10 +37,16 @@
         "ordinal": 6,
         "name": "created_at",
         "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 7,
+        "name": "owner_id",
+        "type_info": "Uuid"
       }
     ],
     "parameters": {
       "Left": [
+        "Uuid",
         "Uuid"
       ]
     },
@@ -51,8 +57,9 @@
       false,
       true,
       true,
-      false
+      false,
+      true
     ]
   },
-  "hash": "c1f8d53aa912d39739317a54f722a428a186f2da6ddb6b2795e6ef18f26d8eb8"
+  "hash": "e32a727a05cd19b6a3cfc9d77d87b24db4d98149c0d8493c26b02229da93d207"
 }

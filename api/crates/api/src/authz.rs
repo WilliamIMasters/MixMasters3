@@ -70,6 +70,36 @@ pub async fn require_org_write_role(
     Ok(OrgContext { org_id, role })
 }
 
+/// The owner-only guard for Transfer Ownership: system-org protection first
+/// (same as every other org write), then require the caller to actually hold
+/// `owner_id` -- being a manager isn't enough, only the owner may transfer.
+pub async fn require_org_owner(pool: &DbPool, org_id: Uuid, user_id: Uuid) -> Result<Org, ApiError> {
+    let org = db::orgs::find_by_id(pool, org_id)
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    ensure_not_system_org(&org)?;
+    if !org.is_owner(user_id) {
+        return Err(ApiError::Forbidden);
+    }
+    Ok(org)
+}
+
+/// Blocks a role-change or removal from targeting the org's current owner --
+/// regardless of whether the owner is acting on themself or another manager
+/// is acting on the owner. `transfer_owner` is the only way `owner_id` ever
+/// changes (see docs/orgs-ui-design.md §3.2 "Always exactly one owner"), so
+/// every other member-mutation endpoint must treat the owner's row as
+/// off-limits.
+pub async fn ensure_target_not_owner(pool: &DbPool, org_id: Uuid, target_user_id: Uuid) -> Result<(), ApiError> {
+    let org = db::orgs::find_by_id(pool, org_id)
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    if org.is_owner(target_user_id) {
+        return Err(ApiError::Forbidden);
+    }
+    Ok(())
+}
+
 /// The read counterpart: membership of any role is sufficient, and the
 /// system org is always readable (it has no members -- that's the whole
 /// point of a public reference library).

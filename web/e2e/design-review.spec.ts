@@ -108,6 +108,9 @@ for (const viewport of VIEWPORTS) {
         username: "reviewer",
       });
       await page.goto("/cocktails/new");
+      // "Add ingredient line" lives on the Ingredients tab, not the default
+      // Details tab.
+      await page.getByRole("tab", { name: "Ingredients" }).click();
       // Two rows, so the jigger-line divider between them (not around them)
       // and the mono/tabular-nums quantity styling are both visible.
       await page.getByRole("button", { name: "Add ingredient line" }).click();

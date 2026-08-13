@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            (SELECT COUNT(*) FROM org_members WHERE org_id = $1) AS \"member_count!\",\n            (SELECT COUNT(*) FROM collections WHERE org_id = $1) AS \"menu_count!\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "member_count!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 1,
+        "name": "menu_count!",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "043c323c841dd8f9222c315ce429dab5f41cea230568954527e33bc6a54c50e5"
+}

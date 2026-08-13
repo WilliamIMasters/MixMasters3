@@ -1,8 +1,19 @@
 mod common;
 
 use axum::http::{Method, StatusCode};
-use common::{app_from, register, request, test_state};
+use common::{app_from, insert_ingredient, register, request, test_state};
 use serde_json::json;
+use uuid::Uuid;
+
+fn ingredient_line(ingredient_id: Uuid) -> serde_json::Value {
+    json!({
+        "ingredient_id": ingredient_id,
+        "qty": "45",
+        "unit": "ml",
+        "order_index": 0,
+        "notes": null,
+    })
+}
 
 async fn create_org(router: axum::Router, token: &str, name: &str) -> (String, String) {
     let (status, body) = request(
@@ -177,4 +188,67 @@ async fn system_org_collection_create_rejected_regardless_of_role() {
     )
     .await;
     assert_eq!(status, StatusCode::FORBIDDEN);
+}
+
+#[tokio::test]
+async fn list_collections_includes_cocktail_count() {
+    let (state, _pg, _redis) = test_state().await;
+    let (manager_token, _) = register(app_from(&state), "menu-count-manager@example.com").await;
+    let ingredient_id = insert_ingredient(&state.db_pool).await;
+
+    let (org_id, _) = create_org(app_from(&state), &manager_token, "Menu Count Bar").await;
+
+    let (status, empty_menu) = request(
+        app_from(&state),
+        Method::POST,
+        &format!("/orgs/{org_id}/collections"),
+        Some(&manager_token),
+        Some(json!({ "name": "Empty Menu", "description": null })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED);
+    let empty_menu_id = empty_menu["id"].as_str().unwrap().to_string();
+
+    let (status, full_menu) = request(
+        app_from(&state),
+        Method::POST,
+        &format!("/orgs/{org_id}/collections"),
+        Some(&manager_token),
+        Some(json!({ "name": "Full Menu", "description": null })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED);
+    let full_menu_id = full_menu["id"].as_str().unwrap().to_string();
+
+    for name in ["Cocktail One", "Cocktail Two"] {
+        let (status, body) = request(
+            app_from(&state),
+            Method::POST,
+            "/cocktails",
+            Some(&manager_token),
+            Some(json!({
+                "name": name,
+                "org_id": org_id,
+                "collection_id": full_menu_id,
+                "ingredients": [ingredient_line(ingredient_id)],
+            })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED, "{body:?}");
+    }
+
+    let (status, body) = request(
+        app_from(&state),
+        Method::GET,
+        &format!("/orgs/{org_id}/collections"),
+        Some(&manager_token),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let items = body.as_array().unwrap();
+    let empty = items.iter().find(|c| c["id"] == empty_menu_id).unwrap();
+    let full = items.iter().find(|c| c["id"] == full_menu_id).unwrap();
+    assert_eq!(empty["cocktail_count"], 0);
+    assert_eq!(full["cocktail_count"], 2);
 }

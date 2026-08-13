@@ -1,0 +1,46 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT i.id, i.org_id, o.name AS org_name, u.username AS invited_by_username, i.created_at\n        FROM org_invites i\n        JOIN orgs o ON o.id = i.org_id\n        JOIN users u ON u.id = i.invited_by\n        WHERE i.invited_user_id = $1 AND i.status = 'pending'\n        ORDER BY i.created_at\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "org_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "org_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "invited_by_username",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "created_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "fee6b021eeff0e31e841f3a0f35b3c5a3632bc05dffc37e90cbf3bd64f0552cd"
+}

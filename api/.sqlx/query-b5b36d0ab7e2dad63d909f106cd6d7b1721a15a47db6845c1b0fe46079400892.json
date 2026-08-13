@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        SELECT id, name, description, org_id, created_by, created_at FROM collections\n        WHERE org_id = $1\n        ORDER BY created_at\n        LIMIT $2 OFFSET $3\n        ",
+  "query": "\n        UPDATE orgs SET name = $2, description = $3\n        WHERE id = $1\n        RETURNING id, name, description, org_type, created_by, invite_code, created_at, owner_id\n        ",
   "describe": {
     "columns": [
       {
@@ -20,8 +20,8 @@
       },
       {
         "ordinal": 3,
-        "name": "org_id",
-        "type_info": "Uuid"
+        "name": "org_type",
+        "type_info": "Text"
       },
       {
         "ordinal": 4,
@@ -30,15 +30,25 @@
       },
       {
         "ordinal": 5,
+        "name": "invite_code",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
         "name": "created_at",
         "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 7,
+        "name": "owner_id",
+        "type_info": "Uuid"
       }
     ],
     "parameters": {
       "Left": [
         "Uuid",
-        "Int8",
-        "Int8"
+        "Text",
+        "Text"
       ]
     },
     "nullable": [
@@ -46,9 +56,11 @@
       false,
       true,
       false,
+      true,
+      true,
       false,
-      false
+      true
     ]
   },
-  "hash": "7496fef3e098dd923e0ba31347b14e3d571d6b41e2e77c8da81dc2df60255d10"
+  "hash": "b5b36d0ab7e2dad63d909f106cd6d7b1721a15a47db6845c1b0fe46079400892"
 }
