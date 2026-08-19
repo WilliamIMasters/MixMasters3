@@ -14,10 +14,12 @@ test.describe("edit cocktail", () => {
     await page.goto("/cocktails/new");
     await page.getByLabel("Name").fill("Margarita");
 
-    // Wait for the OrgSwitcher to auto-select the (only) org before
-    // "Org" becomes selectable in the "Create for" chip group.
-    await expect(page.getByRole("button", { name: /^Org:/ })).toBeEnabled({ timeout: 10_000 });
-    await page.getByRole("button", { name: /^Org:/ }).click();
+    // Wait for the user's orgs to load before "Org" becomes selectable in
+    // the "Create for" chip group -- the form defaults to the user's first
+    // supervisor+ org once picked, so no further org/menu selection is
+    // needed here (this cocktail lands in "Unsorted").
+    await expect(page.getByRole("button", { name: "Org" })).toBeEnabled({ timeout: 10_000 });
+    await page.getByRole("button", { name: "Org" }).click();
 
     // "Add ingredient line" lives on the Ingredients tab, not the default
     // Details tab.
@@ -44,6 +46,12 @@ test.describe("edit cocktail", () => {
     await page.getByRole("link", { name: "Edit" }).click();
     await page.waitForURL(`/cocktails/${cocktailId}/edit`);
     await expect(page.getByText("Editing an org spec")).toBeVisible();
+
+    // Regression check: the Ingredients tab used to always mount blank,
+    // clearing the previously-saved ingredient's name from the search box.
+    await page.getByRole("tab", { name: /Ingredients/ }).click();
+    await expect(page.getByLabel("Search ingredient for line 1")).toHaveValue("Tequila");
+    await page.getByRole("tab", { name: "Details" }).click();
 
     await page.getByLabel("Name").fill("Margarita (updated)");
     await page.getByRole("button", { name: "Save changes" }).click();

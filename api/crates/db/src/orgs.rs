@@ -264,19 +264,24 @@ pub async fn list_summary_for_user(pool: &DbPool, user_id: Uuid) -> Result<Vec<O
 pub struct OrgCounts {
     pub member_count: i64,
     pub menu_count: i64,
+    /// Org cocktails with no `collection_id` -- backs the Menus tab's
+    /// "Unsorted" virtual entry, which only renders once this is nonzero.
+    pub unassigned_cocktail_count: i64,
 }
 
-/// Member/menu counts for a single org -- the Org Detail header's metadata
-/// row (§3.1). Kept separate from `find_by_id` rather than folded into `Org`
-/// itself, since most `Org` reads (authz checks, mutation `RETURNING`s) have
-/// no use for these counts.
+/// Member/menu/unassigned-cocktail counts for a single org -- the Org Detail
+/// header's metadata row (§3.1) plus the Menus tab's "Unsorted" entry. Kept
+/// separate from `find_by_id` rather than folded into `Org` itself, since
+/// most `Org` reads (authz checks, mutation `RETURNING`s) have no use for
+/// these counts.
 pub async fn counts(pool: &DbPool, org_id: Uuid) -> Result<OrgCounts, DbError> {
     sqlx::query_as!(
         OrgCounts,
         r#"
         SELECT
             (SELECT COUNT(*) FROM org_members WHERE org_id = $1) AS "member_count!",
-            (SELECT COUNT(*) FROM collections WHERE org_id = $1) AS "menu_count!"
+            (SELECT COUNT(*) FROM collections WHERE org_id = $1) AS "menu_count!",
+            (SELECT COUNT(*) FROM cocktails WHERE org_id = $1 AND collection_id IS NULL) AS "unassigned_cocktail_count!"
         "#,
         org_id,
     )

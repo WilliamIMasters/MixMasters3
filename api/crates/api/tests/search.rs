@@ -170,6 +170,63 @@ async fn search_filters_by_collection_id() {
 }
 
 #[tokio::test]
+async fn search_unassigned_only_returns_org_cocktails_with_no_collection() {
+    let (state, _pg, _redis) = test_state().await;
+    let (token, _) = register(app_from(&state), "search-unassigned@example.com").await;
+    let ingredient = insert_ingredient(&state.db_pool).await;
+    let org_id = create_org(app_from(&state), &token, "Search Unassigned Bar").await;
+
+    let (status, menu_body) = request(
+        app_from(&state),
+        Method::POST,
+        &format!("/orgs/{org_id}/collections"),
+        Some(&token),
+        Some(json!({ "name": "Summer Menu", "description": null })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{menu_body:?}");
+    let collection_id = menu_body["id"].as_str().unwrap().to_string();
+
+    let (status, body) = request(
+        app_from(&state),
+        Method::POST,
+        "/cocktails",
+        Some(&token),
+        Some(json!({
+            "name": "In Menu",
+            "org_id": org_id,
+            "collection_id": collection_id,
+            "ingredients": [ingredient_line(ingredient)],
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{body:?}");
+
+    let (status, body) = request(
+        app_from(&state),
+        Method::POST,
+        "/cocktails",
+        Some(&token),
+        Some(json!({ "name": "Unsorted One", "org_id": org_id, "ingredients": [ingredient_line(ingredient)] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{body:?}");
+
+    // unassigned_only=true must exclude the menu-assigned cocktail, even
+    // though `collection_id` itself isn't set on this request -- confirming
+    // it's a distinct filter from "don't filter by collection," not an
+    // alias for it.
+    let (status, body) = search(
+        app_from(&state),
+        &token,
+        &format!("scope=org&org_id={org_id}&unassigned_only=true"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body:?}");
+    assert_eq!(names(&body["items"]), vec!["Unsorted One"]);
+}
+
+#[tokio::test]
 async fn search_org_rejects_non_members() {
     let (state, _pg, _redis) = test_state().await;
     let (owner_token, _) = register(app_from(&state), "search-org-owner@example.com").await;

@@ -8,16 +8,16 @@ import { useForm, type FieldErrors } from "react-hook-form";
 import { ChipSelect } from "@/components/cocktails/chip-select";
 import { GlasswareCombobox } from "@/components/cocktails/glassware-combobox";
 import { IngredientLineEditor } from "@/components/cocktails/ingredient-line-editor";
+import { MenuSelect } from "@/components/cocktails/menu-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCreateCocktail } from "@/hooks/use-create-cocktail";
-import { useCurrentRole } from "@/hooks/use-current-role";
 import { useMyOrgs } from "@/hooks/use-my-orgs";
 import { useOnlineStatus } from "@/hooks/use-online-status";
 import { useUpdateCocktail } from "@/hooks/use-update-cocktail";
-import { useAuthStore } from "@/lib/auth-store";
 import { ICE_OPTIONS, METHOD_OPTIONS } from "@/lib/cocktail-options";
 import { useCreateCocktailDraftStore } from "@/lib/create-cocktail-draft-store";
 import {
@@ -43,10 +43,15 @@ export function CocktailForm({ mode, cocktailId, initialValues }: CocktailFormPr
   const draft = useCreateCocktailDraftStore((s) => s.draft);
   const setDraft = useCreateCocktailDraftStore((s) => s.setDraft);
   const resetDraft = useCreateCocktailDraftStore((s) => s.resetDraft);
-  const currentOrgId = useAuthStore((s) => s.currentOrgId);
   const { data: orgs } = useMyOrgs();
-  const currentRole = useCurrentRole();
-  const currentOrg = orgs?.find((o) => o.org_id === currentOrgId);
+  // Only orgs where this user can actually create a cocktail -- independent
+  // of whichever org happens to be `currentOrgId` elsewhere in the app (that
+  // global is for the /cocktails browse page's Org scope filter, unrelated
+  // to this form).
+  const eligibleOrgs = (orgs ?? []).filter((o) => roleAtLeast(o.role, "supervisor"));
+  const [selectedOrgId, setSelectedOrgId] = useState<string | undefined>(
+    mode === "create" && draft.ownerContext?.kind === "org" ? draft.ownerContext.orgId : undefined,
+  );
   const createCocktail = useCreateCocktail();
   const updateCocktail = useUpdateCocktail();
   const isOnline = useOnlineStatus();
@@ -82,7 +87,9 @@ export function CocktailForm({ mode, cocktailId, initialValues }: CocktailFormPr
     try {
       if (mode === "edit") {
         await updateCocktail.mutateAsync({ id: cocktailId as string, body: toUpdateCocktailRequest(values) });
-        router.push(`/cocktails/${cocktailId}`);
+        // replace, not push -- the edit form is superseded by this save, not a
+        // page the user should land back on via Back.
+        router.replace(`/cocktails/${cocktailId}`);
       } else {
         await createCocktail.mutateAsync(toCreateCocktailRequest(values));
         resetDraft();
@@ -109,16 +116,15 @@ export function CocktailForm({ mode, cocktailId, initialValues }: CocktailFormPr
     { value: "personal" as const, label: "Personal" },
     {
       value: "org" as const,
-      label: currentOrg ? `Org: ${currentOrg.org_name}` : "Org",
-      disabled: !currentOrg || !roleAtLeast(currentRole, "supervisor"),
-      disabledReason: !currentOrg ? "Select an org first" : "Supervisor role required",
+      label: "Org",
+      disabled: eligibleOrgs.length === 0,
+      disabledReason: "Supervisor role required",
     },
   ];
 
-  // Ownership is fixed at creation and not editable here -- the org name
-  // shown is the cocktail's OWN org (from initialValues), not whichever org
-  // is currently active as `currentOrgId` (set by visiting an org's detail
-  // page, per orgs-ui-design.md §1 -- there's no header switcher anymore).
+  // Ownership (which org) is fixed at creation and not editable here -- the
+  // org name shown is the cocktail's OWN org (from initialValues), not
+  // whatever this form's local org picker last had selected.
   const editOrgName =
     mode === "edit" && ownerContext?.kind === "org"
       ? orgs?.find((o) => o.org_id === ownerContext.orgId)?.org_name
@@ -144,22 +150,77 @@ export function CocktailForm({ mode, cocktailId, initialValues }: CocktailFormPr
 
         <TabsContent value="details" className="flex flex-col gap-6 pt-4">
           {mode === "create" ? (
-            <ChipSelect
-              label="Create for"
-              options={ownerOptions}
-              value={ownerContext?.kind}
-              onChange={(kind) => {
-                if (kind === "org" && currentOrg) {
-                  setValue("ownerContext", { kind: "org", orgId: currentOrg.org_id });
-                } else {
-                  setValue("ownerContext", { kind: "personal" });
-                }
-              }}
-            />
+            <>
+              <ChipSelect
+                label="Create for"
+                options={ownerOptions}
+                value={ownerContext?.kind}
+                onChange={(kind) => {
+                  if (kind === "org") {
+                    const orgId = selectedOrgId ?? eligibleOrgs[0]?.org_id;
+                    setSelectedOrgId(orgId);
+                    setValue("ownerContext", orgId ? { kind: "org", orgId } : { kind: "personal" });
+                  } else {
+                    setSelectedOrgId(undefined);
+                    setValue("ownerContext", { kind: "personal" });
+                    setValue("collectionId", undefined);
+                  }
+                }}
+              />
+              {ownerContext?.kind === "org" && (
+                <div className="flex flex-col gap-1.5">
+                  <Label>Org</Label>
+                  <Select
+                    value={selectedOrgId}
+                    onValueChange={(orgId) => {
+                      setSelectedOrgId(orgId as string);
+                      setValue("ownerContext", { kind: "org", orgId: orgId as string });
+                      setValue("collectionId", undefined);
+                    }}
+                    items={eligibleOrgs.map((o) => ({ value: o.org_id, label: o.org_name }))}
+                  >
+                    <SelectTrigger aria-label="Org">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {eligibleOrgs.map((o) => (
+                        <SelectItem key={o.org_id} value={o.org_id}>
+                          {o.org_name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+              {selectedOrgId && (
+                <div className="flex flex-col gap-1.5">
+                  <Label>Menu</Label>
+                  <MenuSelect
+                    orgId={selectedOrgId}
+                    value={watch("collectionId")}
+                    onChange={(value) => setValue("collectionId", value)}
+                    aria-label="Menu"
+                  />
+                </div>
+              )}
+            </>
           ) : (
-            <p className="text-sm text-muted-foreground">
-              {ownerContext?.kind === "org" ? `Editing an org spec${editOrgName ? ` for ${editOrgName}` : ""}` : "Editing a personal spec"}
-            </p>
+            <div className="flex flex-col gap-4">
+              <p className="text-sm text-muted-foreground">
+                {ownerContext?.kind === "org" ? `Editing an org spec${editOrgName ? ` for ${editOrgName}` : ""}` : "Editing a personal spec"}
+              </p>
+              {ownerContext?.kind === "org" && (
+                <div className="flex flex-col gap-1.5">
+                  <Label>Menu</Label>
+                  <MenuSelect
+                    orgId={ownerContext.orgId}
+                    value={watch("collectionId")}
+                    onChange={(value) => setValue("collectionId", value)}
+                    aria-label="Menu"
+                  />
+                </div>
+              )}
+            </div>
           )}
 
           <ChipSelect

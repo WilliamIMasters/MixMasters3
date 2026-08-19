@@ -1,8 +1,12 @@
 mod common;
 
 use axum::http::{Method, StatusCode};
-use common::{app_from, register, request, test_state};
+use common::{app_from, insert_ingredient, register, request, test_state};
 use serde_json::json;
+
+fn ingredient_line(ingredient_id: uuid::Uuid) -> serde_json::Value {
+    json!({ "ingredient_id": ingredient_id, "qty": "30", "unit": "ml", "order_index": 0, "notes": null })
+}
 
 async fn create_org(router: axum::Router, token: &str, name: &str) -> (String, String) {
     let (status, body) = request(
@@ -540,6 +544,68 @@ async fn get_org_returns_owner_id_and_counts() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["owner_id"], owner_id.to_string());
     assert_eq!(body["member_count"], 2);
+    assert_eq!(body["menu_count"], 1);
+}
+
+#[tokio::test]
+async fn get_org_returns_unassigned_cocktail_count() {
+    let (state, _pg, _redis) = test_state().await;
+    let (owner_token, _owner_id) = register(app_from(&state), "unassigned-count-owner@example.com").await;
+    let ingredient = insert_ingredient(&state.db_pool).await;
+
+    let (org_id, _invite_code) = create_org(app_from(&state), &owner_token, "Unassigned Count Bar").await;
+
+    let (status, body) = request(
+        app_from(&state),
+        Method::GET,
+        &format!("/orgs/{org_id}"),
+        Some(&owner_token),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["unassigned_cocktail_count"], 0);
+
+    let (create_status, menu_body) = request(
+        app_from(&state),
+        Method::POST,
+        &format!("/orgs/{org_id}/collections"),
+        Some(&owner_token),
+        Some(json!({ "name": "House Menu", "description": null })),
+    )
+    .await;
+    assert_eq!(create_status, StatusCode::CREATED);
+    let collection_id = menu_body["id"].as_str().unwrap().to_string();
+
+    // One cocktail on the menu, two without -- only the two unassigned ones
+    // should count.
+    for (name, collection) in [
+        ("On Menu", Some(collection_id.as_str())),
+        ("Unsorted A", None),
+        ("Unsorted B", None),
+    ] {
+        let mut body = json!({
+            "name": name,
+            "org_id": org_id,
+            "ingredients": [ingredient_line(ingredient)],
+        });
+        if let Some(c) = collection {
+            body["collection_id"] = json!(c);
+        }
+        let (status, resp) = request(app_from(&state), Method::POST, "/cocktails", Some(&owner_token), Some(body)).await;
+        assert_eq!(status, StatusCode::CREATED, "{resp:?}");
+    }
+
+    let (status, body) = request(
+        app_from(&state),
+        Method::GET,
+        &format!("/orgs/{org_id}"),
+        Some(&owner_token),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["unassigned_cocktail_count"], 2);
     assert_eq!(body["menu_count"], 1);
 }
 

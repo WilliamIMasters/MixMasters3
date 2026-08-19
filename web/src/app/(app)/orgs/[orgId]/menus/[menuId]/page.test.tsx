@@ -10,7 +10,9 @@ const {
   useCollectionCocktailsMock,
   useDeleteMenuMock,
   useCurrentRole,
+  useParamsMock,
   pushMock,
+  replaceMock,
   deleteMutateMock,
   editMenuDialogMock,
   cocktailSearchResultsMock,
@@ -19,15 +21,17 @@ const {
   useCollectionCocktailsMock: vi.fn(),
   useDeleteMenuMock: vi.fn(),
   useCurrentRole: vi.fn(),
+  useParamsMock: vi.fn(() => ({ orgId: "org-1", menuId: "menu-1" })),
   pushMock: vi.fn(),
+  replaceMock: vi.fn(),
   deleteMutateMock: vi.fn(),
   editMenuDialogMock: vi.fn<(props: unknown) => ReactElement>(() => <div>EditMenuDialog</div>),
   cocktailSearchResultsMock: vi.fn<(props: unknown) => ReactElement>(() => <div>CocktailSearchResults</div>),
 }));
 
 vi.mock("next/navigation", () => ({
-  useParams: () => ({ orgId: "org-1", menuId: "menu-1" }),
-  useRouter: () => ({ push: pushMock }),
+  useParams: useParamsMock,
+  useRouter: () => ({ push: pushMock, replace: replaceMock }),
 }));
 
 vi.mock("@/hooks/use-collection", () => ({ useCollection: useCollectionMock }));
@@ -56,9 +60,11 @@ describe("MenuDetailPage", () => {
   beforeEach(() => {
     originalOnLine = navigator.onLine;
     pushMock.mockReset();
+    replaceMock.mockReset();
     deleteMutateMock.mockReset();
     editMenuDialogMock.mockClear();
     cocktailSearchResultsMock.mockClear();
+    useParamsMock.mockReturnValue({ orgId: "org-1", menuId: "menu-1" });
     useDeleteMenuMock.mockReturnValue({
       mutate: deleteMutateMock,
       isPending: false,
@@ -139,7 +145,10 @@ describe("MenuDetailPage", () => {
     await user.click(within(dialog).getByRole("button", { name: "Delete menu" }));
 
     expect(deleteMutateMock).toHaveBeenCalledWith("menu-1", { onSuccess: expect.any(Function) });
-    expect(pushMock).toHaveBeenCalledWith("/orgs/org-1?tab=menus");
+    // replace, not push -- this now-deleted menu's own detail page
+    // shouldn't be a Back target from the Menus tab.
+    expect(replaceMock).toHaveBeenCalledWith("/orgs/org-1?tab=menus");
+    expect(pushMock).not.toHaveBeenCalled();
   });
 
   it("disables the delete confirmation and shows an inline offline notice when offline", async () => {
@@ -155,5 +164,68 @@ describe("MenuDetailPage", () => {
     expect(within(dialog).getByRole("button", { name: "Delete menu" })).toBeDisabled();
     expect(screen.getByText(/you're offline/i)).toBeVisible();
     expect(deleteMutateMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("MenuDetailPage unassigned sentinel", () => {
+  beforeEach(() => {
+    pushMock.mockReset();
+    replaceMock.mockReset();
+    deleteMutateMock.mockReset();
+    editMenuDialogMock.mockClear();
+    cocktailSearchResultsMock.mockClear();
+    useParamsMock.mockReturnValue({ orgId: "org-1", menuId: "unassigned" });
+    useDeleteMenuMock.mockReturnValue({
+      mutate: deleteMutateMock,
+      isPending: false,
+      isError: false,
+      error: null,
+    });
+    useCollectionCocktailsMock.mockReturnValue({
+      data: { items: [], page: 1 },
+      isLoading: false,
+    });
+    // Never a real collection to fetch for the sentinel -- if the page did
+    // call useCollection with a real id, this would be the wrong shape for
+    // it, catching that regression.
+    useCollectionMock.mockReturnValue({ data: undefined, isLoading: false, isError: false });
+    useCurrentRole.mockReturnValue("manager");
+  });
+
+  it("shows a fixed 'Unsorted' header instead of fetching a real collection", () => {
+    render(<MenuDetailPage />);
+
+    expect(screen.getByRole("heading", { name: "Unsorted" })).toBeVisible();
+    expect(screen.getByText("Cocktails not on any menu")).toBeVisible();
+  });
+
+  it("omits Rename/Delete entirely, even for a manager", () => {
+    render(<MenuDetailPage />);
+
+    expect(screen.queryByText("EditMenuDialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
+  });
+
+  it("fetches cocktails via the unassigned-only path, not a collection_id", () => {
+    render(<MenuDetailPage />);
+
+    expect(useCollectionCocktailsMock).toHaveBeenCalledWith("org-1", null, 1);
+  });
+
+  it("does not get stuck on the loading/error state tied to a real collection fetch", () => {
+    useCollectionMock.mockReturnValue({ data: undefined, isLoading: true, isError: true });
+    render(<MenuDetailPage />);
+
+    expect(screen.queryByRole("status", { name: "Loading menu" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/couldn.?t load this menu/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Unsorted" })).toBeVisible();
+  });
+
+  it("passes this org's unassigned cocktails down to CocktailSearchResults", () => {
+    const items = [{ id: "c1", name: "Unsorted Daiquiri" }];
+    useCollectionCocktailsMock.mockReturnValue({ data: { items, page: 1 }, isLoading: false });
+    render(<MenuDetailPage />);
+
+    expect(cocktailSearchResultsMock).toHaveBeenCalledWith(expect.objectContaining({ items, page: 1 }));
   });
 });

@@ -125,4 +125,27 @@ describe("IngredientLineEditor", () => {
     expect(screen.getByText("Spirit")).toBeVisible();
     expect(screen.queryByText("Ingredient 1")).not.toBeInTheDocument();
   });
+
+  it("shows each pre-existing line's saved ingredient name in its search box on render (edit mode)", () => {
+    // Regression test: the search box used to always start blank, even for
+    // a line that already has a saved ingredient (visible immediately here
+    // rather than only once the Ingredients tab is switched to, since this
+    // renders the editor directly).
+    render(<Harness />);
+
+    expect(screen.getByLabelText("Search ingredient for line 1")).toHaveValue("Bourbon");
+    expect(screen.getByLabelText("Search ingredient for line 2")).toHaveValue("Bitters");
+  });
+
+  it("keeps each search box showing the correct name after the lines are reordered", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+
+    // Two "Move ingredient down" buttons exist (row 1's enabled one, row 2's
+    // disabled one, since it's already last) -- the first is row 1's.
+    await user.click(screen.getAllByRole("button", { name: "Move ingredient down" })[0]);
+
+    expect(screen.getByLabelText("Search ingredient for line 1")).toHaveValue("Bitters");
+    expect(screen.getByLabelText("Search ingredient for line 2")).toHaveValue("Bourbon");
+  });
 });

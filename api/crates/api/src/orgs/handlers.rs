@@ -73,6 +73,9 @@ pub struct OrgDetailResponse {
     pub owner_id: Option<Uuid>,
     pub member_count: i64,
     pub menu_count: i64,
+    /// Org cocktails not on any menu -- the Menus tab renders its
+    /// "Unsorted" virtual entry only when this is nonzero.
+    pub unassigned_cocktail_count: i64,
 }
 
 impl OrgDetailResponse {
@@ -86,6 +89,7 @@ impl OrgDetailResponse {
             owner_id: o.owner_id,
             member_count: counts.member_count,
             menu_count: counts.menu_count,
+            unassigned_cocktail_count: counts.unassigned_cocktail_count,
         }
     }
 }

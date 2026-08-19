@@ -287,6 +287,12 @@ pub struct SearchFilters {
     pub method: Option<String>,
     pub tag: Option<String>,
     pub collection_id: Option<Uuid>,
+    /// The "Unsorted" virtual menu (orgs-ui-design.md follow-up): true means
+    /// "only cocktails with no collection at all," distinct from
+    /// `collection_id: None` above, which means "don't filter by collection"
+    /// (i.e. every cocktail, assigned or not). The frontend only ever sends
+    /// one of the two, never both.
+    pub unassigned_only: bool,
     pub ingredient_ids: Option<Vec<Uuid>>,
     pub must_include_cocktail_ids: Option<Vec<Uuid>>,
     pub can_include_ids: Option<Vec<Uuid>>,
@@ -316,6 +322,7 @@ pub async fn search(
     let method = filters.method.as_deref();
     let tag = filters.tag.as_deref();
     let collection_id = filters.collection_id;
+    let unassigned_only = filters.unassigned_only;
     let ingredient_ids = filters.ingredient_ids.as_deref();
     let must_include_cocktail_ids = filters.must_include_cocktail_ids.as_deref();
     let can_include_ids = filters.can_include_ids.as_deref();
@@ -333,16 +340,17 @@ pub async fn search(
               AND ($4::text IS NULL OR method = $4)
               AND ($5::text IS NULL OR tags @> ARRAY[$5]::text[])
               AND ($6::uuid IS NULL OR collection_id = $6)
-              AND ($7::uuid[] IS NULL OR EXISTS (
-                    SELECT 1 FROM cocktail_ingredients ci WHERE ci.cocktail_id = cocktails.id AND ci.ingredient_id = ANY($7)
+              AND ($7::bool = false OR collection_id IS NULL)
+              AND ($8::uuid[] IS NULL OR EXISTS (
+                    SELECT 1 FROM cocktail_ingredients ci WHERE ci.cocktail_id = cocktails.id AND ci.ingredient_id = ANY($8)
                   ))
-              AND ($8::uuid[] IS NULL OR id = ANY($8))
+              AND ($9::uuid[] IS NULL OR id = ANY($9))
             ORDER BY
-              CASE WHEN $9::uuid[] IS NULL THEN 0 ELSE (
-                SELECT count(*) FROM cocktail_ingredients ci WHERE ci.cocktail_id = cocktails.id AND ci.ingredient_id = ANY($9)
+              CASE WHEN $10::uuid[] IS NULL THEN 0 ELSE (
+                SELECT count(*) FROM cocktail_ingredients ci WHERE ci.cocktail_id = cocktails.id AND ci.ingredient_id = ANY($10)
               ) END DESC,
               name ASC
-            LIMIT $10 OFFSET $11
+            LIMIT $11 OFFSET $12
             "#,
             owner_id,
             name,
@@ -350,6 +358,7 @@ pub async fn search(
             method,
             tag,
             collection_id,
+            unassigned_only,
             ingredient_ids,
             must_include_cocktail_ids,
             can_include_ids,
@@ -372,16 +381,17 @@ pub async fn search(
               AND ($4::text IS NULL OR method = $4)
               AND ($5::text IS NULL OR tags @> ARRAY[$5]::text[])
               AND ($6::uuid IS NULL OR collection_id = $6)
-              AND ($7::uuid[] IS NULL OR EXISTS (
-                    SELECT 1 FROM cocktail_ingredients ci WHERE ci.cocktail_id = cocktails.id AND ci.ingredient_id = ANY($7)
+              AND ($7::bool = false OR collection_id IS NULL)
+              AND ($8::uuid[] IS NULL OR EXISTS (
+                    SELECT 1 FROM cocktail_ingredients ci WHERE ci.cocktail_id = cocktails.id AND ci.ingredient_id = ANY($8)
                   ))
-              AND ($8::uuid[] IS NULL OR id = ANY($8))
+              AND ($9::uuid[] IS NULL OR id = ANY($9))
             ORDER BY
-              CASE WHEN $9::uuid[] IS NULL THEN 0 ELSE (
-                SELECT count(*) FROM cocktail_ingredients ci WHERE ci.cocktail_id = cocktails.id AND ci.ingredient_id = ANY($9)
+              CASE WHEN $10::uuid[] IS NULL THEN 0 ELSE (
+                SELECT count(*) FROM cocktail_ingredients ci WHERE ci.cocktail_id = cocktails.id AND ci.ingredient_id = ANY($10)
               ) END DESC,
               name ASC
-            LIMIT $10 OFFSET $11
+            LIMIT $11 OFFSET $12
             "#,
             org_id,
             name,
@@ -389,6 +399,7 @@ pub async fn search(
             method,
             tag,
             collection_id,
+            unassigned_only,
             ingredient_ids,
             must_include_cocktail_ids,
             can_include_ids,
@@ -411,16 +422,17 @@ pub async fn search(
               AND ($5::text IS NULL OR method = $5)
               AND ($6::text IS NULL OR tags @> ARRAY[$6]::text[])
               AND ($7::uuid IS NULL OR collection_id = $7)
-              AND ($8::uuid[] IS NULL OR EXISTS (
-                    SELECT 1 FROM cocktail_ingredients ci WHERE ci.cocktail_id = cocktails.id AND ci.ingredient_id = ANY($8)
+              AND ($8::bool = false OR collection_id IS NULL)
+              AND ($9::uuid[] IS NULL OR EXISTS (
+                    SELECT 1 FROM cocktail_ingredients ci WHERE ci.cocktail_id = cocktails.id AND ci.ingredient_id = ANY($9)
                   ))
-              AND ($9::uuid[] IS NULL OR id = ANY($9))
+              AND ($10::uuid[] IS NULL OR id = ANY($10))
             ORDER BY
-              CASE WHEN $10::uuid[] IS NULL THEN 0 ELSE (
-                SELECT count(*) FROM cocktail_ingredients ci WHERE ci.cocktail_id = cocktails.id AND ci.ingredient_id = ANY($10)
+              CASE WHEN $11::uuid[] IS NULL THEN 0 ELSE (
+                SELECT count(*) FROM cocktail_ingredients ci WHERE ci.cocktail_id = cocktails.id AND ci.ingredient_id = ANY($11)
               ) END DESC,
               name ASC
-            LIMIT $11 OFFSET $12
+            LIMIT $12 OFFSET $13
             "#,
             owner_id,
             &org_ids,
@@ -429,6 +441,7 @@ pub async fn search(
             method,
             tag,
             collection_id,
+            unassigned_only,
             ingredient_ids,
             must_include_cocktail_ids,
             can_include_ids,

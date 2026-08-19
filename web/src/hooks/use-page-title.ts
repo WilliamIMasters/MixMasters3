@@ -20,6 +20,8 @@ const EXACT_TITLES: Record<string, string> = {
 const PREFIX_RULES: { test: (path: string) => boolean; title: string }[] = [
   { test: (path) => path.startsWith("/cocktails/") && path.endsWith("/edit"), title: "Edit cocktail" },
   { test: (path) => path.startsWith("/cocktails/"), title: "Cocktail details" },
+  { test: (path) => path.startsWith("/orgs/") && path.includes("/menus/"), title: "Menu details" },
+  { test: (path) => path.startsWith("/orgs/"), title: "Org details" },
 ];
 
 const DEFAULT_TITLE = "Cocktail Spec App";
@@ -35,10 +37,13 @@ export function usePageTitle(): string {
 
 /** Whether the shell header's Back button should render for the current
  * route. True on every screen reached by drilling into a record (a
- * cocktail's detail/edit view, or the create form) -- false on the four
- * primary BottomNav destinations (Home, Library, My orgs, My profile),
- * which have no "back" within the app's own navigation to go to. */
+ * cocktail's detail/edit view, the create form, an org's detail screen, or
+ * one of its menus) -- false on the four primary BottomNav destinations
+ * (Home, Library, My orgs, My profile), which have no "back" within the
+ * app's own navigation to go to. The trailing slash on each prefix is what
+ * excludes the bare list route itself (`/cocktails`, `/orgs`) while still
+ * matching everything nested under it. */
 export function useShowBackButton(): boolean {
   const pathname = usePathname();
-  return pathname.startsWith("/cocktails/");
+  return pathname.startsWith("/cocktails/") || pathname.startsWith("/orgs/");
 }

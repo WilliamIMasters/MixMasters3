@@ -22,9 +22,8 @@ export const createCocktailSchema = z.object({
     z.object({ kind: z.literal("personal") }),
     z.object({ kind: z.literal("org"), orgId: z.uuid() }),
   ]),
-  // Not user-editable via this form (no collection-assignment UI exists
-  // yet) -- carried through only so editing a cocktail that already belongs
-  // to a collection doesn't silently clear that assignment on save.
+  // Menu (collection) the cocktail belongs to within its org -- undefined
+  // means "Unsorted" (no collection). Irrelevant for personal cocktails.
   collectionId: z.uuid().optional(),
   ingredients: z
     .array(
@@ -69,6 +68,7 @@ export function toCreateCocktailRequest(
     prep_notes: values.prepNotes || null,
     tags: values.tags,
     org_id: values.ownerContext.kind === "org" ? values.ownerContext.orgId : null,
+    collection_id: values.ownerContext.kind === "org" ? (values.collectionId ?? null) : null,
     ingredients: values.ingredients.map((line, index) => ({
       ingredient_id: line.ingredientId,
       qty: line.qty,

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n            SELECT id, name, description, method, glassware, ice, garnish, prep_notes, tags, owner_id, org_id, collection_id, created_at, updated_at,\n              COALESCE((SELECT o.org_type = 'system' FROM orgs o WHERE o.id = cocktails.org_id), false) AS \"is_classic!\"\n            FROM cocktails\n            WHERE (owner_id = $1 OR org_id = ANY($2))\n              AND ($3::text IS NULL OR name ILIKE '%' || $3 || '%')\n              AND ($4::text IS NULL OR glassware = $4)\n              AND ($5::text IS NULL OR method = $5)\n              AND ($6::text IS NULL OR tags @> ARRAY[$6]::text[])\n              AND ($7::uuid IS NULL OR collection_id = $7)\n              AND ($8::uuid[] IS NULL OR EXISTS (\n                    SELECT 1 FROM cocktail_ingredients ci WHERE ci.cocktail_id = cocktails.id AND ci.ingredient_id = ANY($8)\n                  ))\n              AND ($9::uuid[] IS NULL OR id = ANY($9))\n            ORDER BY\n              CASE WHEN $10::uuid[] IS NULL THEN 0 ELSE (\n                SELECT count(*) FROM cocktail_ingredients ci WHERE ci.cocktail_id = cocktails.id AND ci.ingredient_id = ANY($10)\n              ) END DESC,\n              name ASC\n            LIMIT $11 OFFSET $12\n            ",
+  "query": "\n            SELECT id, name, description, method, glassware, ice, garnish, prep_notes, tags, owner_id, org_id, collection_id, created_at, updated_at,\n              COALESCE((SELECT o.org_type = 'system' FROM orgs o WHERE o.id = cocktails.org_id), false) AS \"is_classic!\"\n            FROM cocktails\n            WHERE org_id = $1\n              AND ($2::text IS NULL OR name ILIKE '%' || $2 || '%')\n              AND ($3::text IS NULL OR glassware = $3)\n              AND ($4::text IS NULL OR method = $4)\n              AND ($5::text IS NULL OR tags @> ARRAY[$5]::text[])\n              AND ($6::uuid IS NULL OR collection_id = $6)\n              AND ($7::bool = false OR collection_id IS NULL)\n              AND ($8::uuid[] IS NULL OR EXISTS (\n                    SELECT 1 FROM cocktail_ingredients ci WHERE ci.cocktail_id = cocktails.id AND ci.ingredient_id = ANY($8)\n                  ))\n              AND ($9::uuid[] IS NULL OR id = ANY($9))\n            ORDER BY\n              CASE WHEN $10::uuid[] IS NULL THEN 0 ELSE (\n                SELECT count(*) FROM cocktail_ingredients ci WHERE ci.cocktail_id = cocktails.id AND ci.ingredient_id = ANY($10)\n              ) END DESC,\n              name ASC\n            LIMIT $11 OFFSET $12\n            ",
   "describe": {
     "columns": [
       {
@@ -82,12 +82,12 @@
     "parameters": {
       "Left": [
         "Uuid",
-        "UuidArray",
         "Text",
         "Text",
         "Text",
         "Text",
         "Uuid",
+        "Bool",
         "UuidArray",
         "UuidArray",
         "UuidArray",
@@ -113,5 +113,5 @@
       null
     ]
   },
-  "hash": "4b5fb046ade62e2b97a83b683cb03df000e9b45b449a067e09855123e64f8d44"
+  "hash": "8afd6a229f50f3854e065c3563ab67eba6094683ff7b494d74c7fda9947c3d8a"
 }

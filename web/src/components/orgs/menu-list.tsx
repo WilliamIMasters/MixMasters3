@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { CreateMenuButton } from "@/components/orgs/create-menu-button";
 import { MenuListItem } from "@/components/orgs/menu-list-item";
+import { UnassignedMenuCard } from "@/components/orgs/unassigned-menu-card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useOrgCollections } from "@/hooks/use-org-collections";
@@ -26,9 +27,10 @@ const PAGE_SIZE = 20;
  * just the "No menus yet." text with no action, per the app's
  * absent-not-disabled convention.
  */
-export function MenuList({ orgId }: { orgId: string }) {
+export function MenuList({ orgId, unassignedCount }: { orgId: string; unassignedCount: number }) {
   const [page, setPage] = useState(1);
   const { menus, isLoading, isServingFromCache, isReady } = useOrgCollections(orgId, page);
+  const showUnassigned = page === 1 && unassignedCount > 0;
 
   // isReady mirrors useOrgDetail/useOrgsSummary's convention (isSuccess ||
   // isServingFromCache) -- once a genuinely-failed page-1 fetch is being
@@ -48,7 +50,7 @@ export function MenuList({ orgId }: { orgId: string }) {
     return <p className="text-sm text-destructive-text">Couldn&apos;t load menus.</p>;
   }
 
-  if (menus.length === 0 && page === 1) {
+  if (menus.length === 0 && page === 1 && !showUnassigned) {
     return (
       <div className="flex flex-col items-center gap-3 py-12 text-center">
         <p className="text-sm text-muted-foreground">No menus yet.</p>
@@ -62,11 +64,16 @@ export function MenuList({ orgId }: { orgId: string }) {
       {isServingFromCache && (
         <p className="text-sm text-muted-foreground">You&apos;re offline — showing cached menus.</p>
       )}
-      <div className="grid gap-3 sm:grid-cols-2">
-        {menus.map((menu) => (
-          <MenuListItem key={menu.id} orgId={orgId} menu={menu} />
-        ))}
-      </div>
+      {showUnassigned && <UnassignedMenuCard orgId={orgId} count={unassignedCount} />}
+      {menus.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No named menus yet.</p>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {menus.map((menu) => (
+            <MenuListItem key={menu.id} orgId={orgId} menu={menu} />
+          ))}
+        </div>
+      )}
 
       <div className="flex items-center gap-2 pt-2">
         <Button type="button" variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>

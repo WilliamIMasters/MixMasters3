@@ -313,6 +313,11 @@ pub struct SearchQuery {
     pub method: Option<String>,
     pub tag: Option<String>,
     pub collection_id: Option<Uuid>,
+    /// The "Unsorted" virtual menu -- only org cocktails with no
+    /// `collection_id` at all. Mutually exclusive with `collection_id` in
+    /// practice (the frontend only ever sends one), not enforced server-side
+    /// since sending both is simply redundant, not contradictory to answer.
+    pub unassigned_only: Option<bool>,
     pub ingredient: Option<Uuid>,
     pub must_include: Option<String>,
     pub can_include: Option<String>,
@@ -437,6 +442,7 @@ pub async fn search_cocktails(
         method: query.method,
         tag: query.tag,
         collection_id: query.collection_id,
+        unassigned_only: query.unassigned_only.unwrap_or(false),
         ingredient_ids,
         must_include_cocktail_ids,
         can_include_ids,

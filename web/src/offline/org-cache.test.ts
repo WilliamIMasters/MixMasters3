@@ -28,6 +28,7 @@ function orgDetail(id: string, name: string): OrgDetail {
     owner_id: "u1",
     member_count: 1,
     menu_count: 0,
+    unassigned_cocktail_count: 0,
   };
 }
 

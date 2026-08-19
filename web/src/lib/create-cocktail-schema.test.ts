@@ -87,6 +87,18 @@ describe("toCreateCocktailRequest", () => {
     });
     expect(toCreateCocktailRequest(org).org_id).toBe("33333333-3333-4333-8333-333333333333");
   });
+
+  it("carries collectionId through as collection_id for an org cocktail, ignores it for a personal one", () => {
+    const org = createCocktailSchema.parse({
+      ...VALID,
+      ownerContext: { kind: "org", orgId: "33333333-3333-4333-8333-333333333333" },
+      collectionId: "44444444-4444-4444-8444-444444444444",
+    });
+    expect(toCreateCocktailRequest(org).collection_id).toBe("44444444-4444-4444-8444-444444444444");
+
+    const personal = createCocktailSchema.parse({ ...VALID, collectionId: "44444444-4444-4444-8444-444444444444" });
+    expect(toCreateCocktailRequest(personal).collection_id).toBeNull();
+  });
 });
 
 describe("toUpdateCocktailRequest", () => {

@@ -69,6 +69,7 @@ function org(overrides: Partial<OrgDetail> = {}): OrgDetail {
     owner_id: "owner-1",
     member_count: 8,
     menu_count: 3,
+    unassigned_cocktail_count: 0,
     ...overrides,
   };
 }
@@ -165,7 +166,21 @@ describe("OrgDetailPage", () => {
 
     expect(screen.getByText("CreateMenuButton")).toBeVisible();
     expect(screen.getByText("MenuList")).toBeVisible();
-    expect(menuListMock).toHaveBeenCalledWith(expect.objectContaining({ orgId: "org-1" }));
+    expect(menuListMock).toHaveBeenCalledWith(expect.objectContaining({ orgId: "org-1", unassignedCount: 0 }));
+  });
+
+  it("passes the org's unassigned_cocktail_count down to MenuList", () => {
+    searchParamsMock.get.mockReturnValue("menus");
+    useOrgDetailMock.mockReturnValue({
+      org: org({ unassigned_cocktail_count: 4 }),
+      isLoading: false,
+      isError: false,
+      isServingFromCache: false,
+      isReady: true,
+    });
+    render(<OrgDetailPage />);
+
+    expect(menuListMock).toHaveBeenCalledWith(expect.objectContaining({ unassignedCount: 4 }));
   });
 
   it("navigates to ?tab=menus when the Menus tab is clicked", async () => {

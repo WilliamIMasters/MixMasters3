@@ -99,6 +99,7 @@ function IngredientLineRow({
           {category || ingredientName || `Ingredient ${index + 1}`}
         </Label>
         <IngredientCombobox
+          initialValue={ingredientName}
           aria-label={`Search ingredient for line ${index + 1}`}
           onItemSelect={({ ingredientId, ingredientName: name, category: cat }) => {
             setValue(`ingredients.${index}.ingredientId`, ingredientId, { shouldValidate: true });

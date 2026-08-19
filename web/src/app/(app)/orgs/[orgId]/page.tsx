@@ -92,7 +92,7 @@ export default function OrgDetailPage() {
           <div className="flex justify-end">
             <CreateMenuButton orgId={orgId} />
           </div>
-          <MenuList orgId={orgId} />
+          <MenuList orgId={orgId} unassignedCount={org.unassigned_cocktail_count} />
         </TabsContent>
       </Tabs>
     </div>

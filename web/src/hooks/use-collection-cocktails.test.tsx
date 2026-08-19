@@ -46,4 +46,21 @@ describe("useCollectionCocktails", () => {
     expect(result.current.fetchStatus).toBe("idle");
     expect(getMock).not.toHaveBeenCalled();
   });
+
+  it("sends unassigned_only instead of collection_id when collectionId is null", async () => {
+    getMock.mockResolvedValue({ data: { items: [], page: 1 }, error: undefined });
+
+    const { result } = renderHook(() => useCollectionCocktails("org-1", null, 1), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(getMock).toHaveBeenCalledWith("/cocktails", {
+      params: { query: { scope: "org", org_id: "org-1", unassigned_only: true, page: 1 } },
+    });
+  });
+
+  it("still fetches when collectionId is null, unlike an empty string", () => {
+    const { result } = renderHook(() => useCollectionCocktails("org-1", null), { wrapper });
+
+    expect(result.current.fetchStatus).not.toBe("idle");
+  });
 });

@@ -8,17 +8,19 @@ import CocktailDetailPage from "./page";
 
 type CocktailResult = components["schemas"]["CocktailResponse"];
 
-const { useCocktailMock, useCanEditCocktailMock, useDeleteCocktailMock, pushMock, mutateMock } = vi.hoisted(() => ({
-  useCocktailMock: vi.fn(),
-  useCanEditCocktailMock: vi.fn(),
-  useDeleteCocktailMock: vi.fn(),
-  pushMock: vi.fn(),
-  mutateMock: vi.fn(),
-}));
+const { useCocktailMock, useCanEditCocktailMock, useDeleteCocktailMock, pushMock, replaceMock, mutateMock } =
+  vi.hoisted(() => ({
+    useCocktailMock: vi.fn(),
+    useCanEditCocktailMock: vi.fn(),
+    useDeleteCocktailMock: vi.fn(),
+    pushMock: vi.fn(),
+    replaceMock: vi.fn(),
+    mutateMock: vi.fn(),
+  }));
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ id: "11111111-1111-4111-8111-111111111111" }),
-  useRouter: () => ({ push: pushMock }),
+  useRouter: () => ({ push: pushMock, replace: replaceMock }),
 }));
 
 vi.mock("@/hooks/use-cocktail", () => ({
@@ -66,6 +68,7 @@ describe("CocktailDetailPage", () => {
   beforeEach(() => {
     mutateMock.mockReset();
     pushMock.mockReset();
+    replaceMock.mockReset();
     useDeleteCocktailMock.mockReturnValue({
       mutate: mutateMock,
       isPending: false,
@@ -174,7 +177,10 @@ describe("CocktailDetailPage", () => {
     expect(mutateMock).toHaveBeenCalledWith("11111111-1111-4111-8111-111111111111", {
       onSuccess: expect.any(Function),
     });
-    expect(pushMock).toHaveBeenCalledWith("/cocktails");
+    // replace, not push -- this now-deleted cocktail's own detail page
+    // shouldn't be a Back target from the list.
+    expect(replaceMock).toHaveBeenCalledWith("/cocktails");
+    expect(pushMock).not.toHaveBeenCalled();
   });
 
   it("shows the error message in the dialog when delete fails", async () => {

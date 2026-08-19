@@ -513,6 +513,12 @@ export interface components {
             name: string;
             /** Format: uuid */
             owner_id?: string | null;
+            /**
+             * Format: int64
+             * @description Org cocktails not on any menu -- the Menus tab renders its
+             *     "Unsorted" virtual entry only when this is nonzero.
+             */
+            unassigned_cocktail_count: number;
         };
         OrgInviteResponse: {
             /** Format: date-time */
@@ -793,6 +799,13 @@ export interface operations {
                 method?: string | null;
                 tag?: string | null;
                 collection_id?: string | null;
+                /**
+                 * @description The "Unsorted" virtual menu -- only org cocktails with no
+                 *     `collection_id` at all. Mutually exclusive with `collection_id` in
+                 *     practice (the frontend only ever sends one), not enforced server-side
+                 *     since sending both is simply redundant, not contradictory to answer.
+                 */
+                unassigned_only?: boolean | null;
                 ingredient?: string | null;
                 must_include?: string | null;
                 can_include?: string | null;

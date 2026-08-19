@@ -57,7 +57,18 @@ export default function CocktailDetailPage() {
           {cocktail.is_classic && <Badge>MixMasters</Badge>}
           {canEdit && (
             <>
-              <Link href={`/cocktails/${cocktail.id}/edit`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+              {/* replace, not a normal push -- this view and the edit form
+                  are the same logical page (there's no separate Cancel
+                  affordance in edit mode), so they share one history entry.
+                  Saving replaces that same entry again (cocktail-form.tsx),
+                  so a single Back press from the post-save view returns to
+                  wherever the user was before opening this cocktail at all,
+                  not to a stale intermediate view/edit step. */}
+              <Link
+                href={`/cocktails/${cocktail.id}/edit`}
+                replace
+                className={buttonVariants({ variant: "outline", size: "sm" })}
+              >
                 <Pencil data-icon="inline-start" aria-hidden="true" />
                 Edit
               </Link>
@@ -84,7 +95,9 @@ export default function CocktailDetailPage() {
                       disabled={deleteCocktail.isPending}
                       onClick={() => {
                         deleteCocktail.mutate(cocktail.id, {
-                          onSuccess: () => router.push("/cocktails"),
+                          // replace, not push -- this detail page is now a
+                          // dead resource, not a page Back should return to.
+                          onSuccess: () => router.replace("/cocktails"),
                         });
                       }}
                     >
